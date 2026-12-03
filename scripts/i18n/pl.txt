@@ -985,3 +985,6 @@
 983	własny mod
 984	z Nexus Mods
 985	zainstalowany z pliku
+986	Firma
+987	Przygaszony
+988	Mięta

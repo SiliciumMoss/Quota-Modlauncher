@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.2
+
+### Content tab
+- **No more red boxes on items.** Quota kept showing models from an earlier scan while it was open. Every scan now gets fresh models and pictures, and pictures from older versions of Quota are redrawn.
+- **Suits stand upright** on the crewmate instead of lying on the ground. Suits you've already scanned are fixed straight away, without scanning again.
+- **More items and furniture come through.** The scanner could make some of the game's locked models unreadable, which is why the flashlight, shotgun, fridge and others were missing. It now reads them without touching them.
+- Each scan starts with a clean folder, so nothing from an earlier scan is left behind.
+
+### Three more themes
+- **Company**, an olive-drab dark theme; **Dim**, a softer dark theme with less contrast; and **Mint**, a pale green-grey light theme. Sixteen in total.
+
 ## 1.3.1
 
 ### Content tab

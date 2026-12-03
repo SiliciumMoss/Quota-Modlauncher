@@ -138,6 +138,19 @@ app.on('browser-window-created', (_e, win) => {
       await js(`location.reload()`);
       if (ONLY === 'new') { await newShots(); return app.exit(0); }
       if (ONLY === 'de') { await germanShots(); return app.exit(0); }
+      if (ONLY === 'themes') {
+        await wait(2500); await js(`document.querySelectorAll('.modal-bg,#setup').forEach(m => m.remove())`);
+        for (const t of ['company', 'dim', 'mint']) { await js(`await window.__quota.setSetting({theme:'${t}'}); window.__quota.go('installed')`); await wait(900); await shot('93-theme-' + t); }
+        await js(`await window.__quota.setSetting({theme:'mint'}); window.__quota.go('settings')`); await wait(700); await shot('96-theme-picker-mint');
+        return app.exit(0);
+      }
+      if (ONLY === 'real') {
+        await wait(2500); await js(`document.querySelectorAll('.modal-bg,#setup').forEach(m => m.remove())`);
+        await js(`const v = await import('./viewer.js'); const box = document.createElement('div'); box.style.cssText='position:fixed;inset:0;z-index:9999;background:#14161a;display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;padding:24px';
+          for (const src of [{ url: './_t/player.glb', texture: './_t/suit.png', standUp: true }, './_t/item-egg.glb', './_t/item-bell.glb']) { const u = await v.thumbnail(src, { kind: 'item', size: 300 }); const im = document.createElement('img'); im.src = u || ''; im.style.cssText='width:300px;height:300px;background:#22252b'; box.appendChild(im); }
+          document.body.appendChild(box);`);
+        await wait(800); await shot('real'); return app.exit(0);
+      }
       if (ONLY === 'planet') {
         await wait(2500); await js(`document.querySelectorAll('.modal-bg').forEach(m => m.remove())`);
         await js(`const v = await import('./viewer.js'); const box = document.createElement('div'); box.style.cssText='position:fixed;inset:0;z-index:9999;background:#14161a;display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:12px;padding:24px';

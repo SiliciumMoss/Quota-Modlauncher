@@ -985,5 +985,8 @@ export default {
  "Modpack": "Modpack",
  "custom mod": "eigener Mod",
  "from Nexus Mods": "von Nexus Mods",
- "installed from a file": "aus einer Datei installiert"
+ "installed from a file": "aus einer Datei installiert",
+ "Company": "Company",
+ "Dim": "Gedämpft",
+ "Mint": "Minze"
 };

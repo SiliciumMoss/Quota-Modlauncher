@@ -985,5 +985,8 @@ export default {
  "Modpack": "Modpack",
  "custom mod": "mod perso",
  "from Nexus Mods": "de Nexus Mods",
- "installed from a file": "installé depuis un fichier"
+ "installed from a file": "installé depuis un fichier",
+ "Company": "Compagnie",
+ "Dim": "Tamisé",
+ "Mint": "Menthe"
 };

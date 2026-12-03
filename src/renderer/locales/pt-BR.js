@@ -985,5 +985,8 @@ export default {
  "Modpack": "Modpack",
  "custom mod": "mod próprio",
  "from Nexus Mods": "do Nexus Mods",
- "installed from a file": "instalado de um arquivo"
+ "installed from a file": "instalado de um arquivo",
+ "Company": "Companhia",
+ "Dim": "Suave",
+ "Mint": "Menta"
 };

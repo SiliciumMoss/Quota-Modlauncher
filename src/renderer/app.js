@@ -159,9 +159,10 @@ const THEMES = [
   ['midnight', 'Midnight', '#0d1220', '#19223a'], ['rust', 'Rust', '#1a1411', '#2a201b'],
   ['facility', 'Facility', '#121714', '#1e2721'], ['abyss', 'Abyss', '#071416', '#10262a'], ['twilight', 'Twilight', '#16121f', '#241e33'],
   ['ember', 'Ember', '#170f0e', '#261917'], ['graphite', 'Graphite', '#1c1c1c', '#2c2c2c'],
-  ['paper', 'Paper', '#e9e4da', '#fffdf8'], ['snow', 'Snow', '#e4e9ef', '#ffffff'], ['contrast', 'High contrast', '#000', '#141414'],
+  ['company', 'Company', '#14150f', '#24261b'], ['dim', 'Dim', '#22262c', '#30353d'],
+  ['paper', 'Paper', '#e9e4da', '#fffdf8'], ['snow', 'Snow', '#e4e9ef', '#ffffff'], ['mint', 'Mint', '#dce5df', '#f7fbf8'], ['contrast', 'High contrast', '#000', '#141414'],
 ];
-const LIGHT_THEMES = new Set(['light', 'paper', 'snow']);
+const LIGHT_THEMES = new Set(['light', 'paper', 'snow', 'mint']);
 const ACCENTS = [['#f2c12e', 'Hazard yellow'], ['#ff7a2f', 'Safety orange'], ['#ef4b4b', 'Signal red'], ['#e04f9a', 'Flare pink'], ['#9b7bff', 'Ultraviolet'], ['#4aa8ff', 'Ice blue'], ['#2fc4b2', 'Coolant'], ['#5ed16a', 'Terminal green']];
 function hexRgb(h) { const m = h.replace('#', '').match(/.{2}/g); return m ? m.map(x => parseInt(x, 16)) : [242, 193, 46]; }
 function mix([r, g, b], [r2, g2, b2], t) { return `rgb(${Math.round(r + (r2 - r) * t)},${Math.round(g + (g2 - g) * t)},${Math.round(b + (b2 - b) * t)})`; }
@@ -953,7 +954,9 @@ const rarityWord = r => r >= 40 ? 'Common' : r >= 15 ? 'Uncommon' : 'Rare';
 const whereWord = w => ({ inside: 'Inside the facility', outside: 'Outside at night', daytime: 'Outside in daytime' }[w] || w);
 VIEWS.content = async () => {
   const c = S.contentData = await api('content:get');
-  const base = `quota-content://p/${encodeURIComponent(c.profile)}/`;
+  // The scan time is part of every URL, so models and pictures from an older scan are never reused.
+  const stamp = c.data && c.data.scannedAt ? '~' + String(Date.parse(c.data.scannedAt) || 0).slice(-10) + '/' : '';
+  const base = `quota-content://p/${encodeURIComponent(c.profile)}/${stamp}`;
   S.contentBase = base;
   if (c.state !== 'ready') {
     $('#main').innerHTML = header('Content', `What’s inside ${esc(c.profile)}: creatures, moons, items and cosmetics.`) + `<div class="body"><div class="ct-intro">
@@ -998,7 +1001,8 @@ async function contentOff() {
 /** What the 3D viewer shows for an entry: its model, a suit on the crewmate, or a generated planet. */
 function contentSrc(e) {
   const base = S.contentBase, d = S.contentData.data;
-  if (e.type === 'suit') return e.image && d.playerModel ? { url: base + d.playerModel, texture: base + e.image } : null;
+  // Scanner 1.1 saved the crewmate lying down; later versions save it standing (playerUpright).
+  if (e.type === 'suit') return e.image && d.playerModel ? { url: base + d.playerModel, texture: base + e.image, standUp: !d.playerUpright } : null;
   if (e.model) return base + e.model;
   if (e.risk !== undefined || (d.moons || []).includes(e)) return { planet: e.name, risk: e.risk };
   return null;

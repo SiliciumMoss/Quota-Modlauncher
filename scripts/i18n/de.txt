@@ -985,3 +985,6 @@
 983	eigener Mod
 984	von Nexus Mods
 985	aus einer Datei installiert
+986	Company
+987	Gedämpft
+988	Minze

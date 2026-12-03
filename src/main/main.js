@@ -687,7 +687,11 @@ h('content:get', () => {
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
   // thumbnails rendered before the latest scan show old models: drop them
   const tdir = path.join(dir, 'thumbs'), scannedMs = fs.statSync(file).mtimeMs;
-  const thumbs = fs.existsSync(tdir) ? fs.readdirSync(tdir).filter(f => { const old = fs.statSync(path.join(tdir, f)).mtimeMs < scannedMs; if (old) { try { fs.unlinkSync(path.join(tdir, f)); } catch { /* ignore */ } } return !old; }).map(f => f.replace(/\.png$/, '')) : [];
+  // Thumbnails drawn by an older Quota may be framed or posed differently: start over when the drawing changes.
+  const THUMB_VERSION = '2', vfile = path.join(tdir, 'version.txt');
+  if (fs.existsSync(tdir) && (!fs.existsSync(vfile) || fs.readFileSync(vfile, 'utf8') !== THUMB_VERSION)) { fs.rmSync(tdir, { recursive: true, force: true }); }
+  if (!fs.existsSync(tdir)) { fs.mkdirSync(tdir, { recursive: true }); fs.writeFileSync(vfile, THUMB_VERSION); }
+  const thumbs = fs.existsSync(tdir) ? fs.readdirSync(tdir).filter(f => f.endsWith('.png')).filter(f => { const old = fs.statSync(path.join(tdir, f)).mtimeMs < scannedMs; if (old) { try { fs.unlinkSync(path.join(tdir, f)); } catch { /* ignore */ } } return !old; }).map(f => f.replace(/\.png$/, '')) : [];
   const scanned = Date.parse(data.scannedAt) || 0;
   const changedMods = p.mods.filter(m => m.full_name !== SCANNER_ID && (m.installedAt || 0) > scanned + 60000).length;
   // match "source" strings to installed mods for icons and links
@@ -980,11 +984,12 @@ app.whenReady().then(() => {
       const u = new URL(req.url);
       const parts = u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
       const prof = parts.shift();
+      if (/^~\w+$/.test(parts[0] || '')) parts.shift(); // scan stamp, only there so a new scan gets fresh URLs
       const base = path.join(profiles.dir(prof), '.quota', 'content');
       const file = path.resolve(base, ...parts);
       if (!file.startsWith(path.resolve(base) + path.sep) || !fs.existsSync(file)) return new Response('Not found', { status: 404 });
       const type = file.endsWith('.png') ? 'image/png' : file.endsWith('.glb') ? 'model/gltf-binary' : file.endsWith('.json') ? 'application/json' : 'application/octet-stream';
-      return new Response(fs.readFileSync(file), { headers: { 'content-type': type, 'access-control-allow-origin': '*' } });
+      return new Response(fs.readFileSync(file), { headers: { 'content-type': type, 'access-control-allow-origin': '*', 'cache-control': 'no-store' } });
     } catch { return new Response('Bad request', { status: 400 }); }
   });
   protocol.handle('quota-demo', req => {

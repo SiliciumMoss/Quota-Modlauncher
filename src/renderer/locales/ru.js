@@ -985,5 +985,8 @@ export default {
  "Modpack": "Модпак",
  "custom mod": "свой мод",
  "from Nexus Mods": "с Nexus Mods",
- "installed from a file": "установлен из файла"
+ "installed from a file": "установлен из файла",
+ "Company": "Компания",
+ "Dim": "Приглушённая",
+ "Mint": "Мята"
 };

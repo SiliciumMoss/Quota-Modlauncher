@@ -68,7 +68,7 @@ Quota keeps itself up to date and tells you when a new version is ready.
 
 ### Make it yours
 - In English, German, French, Spanish, Brazilian Portuguese, Polish and Russian.
-- Thirteen themes, light and dark, plus a highlight color of your choice.
+- Sixteen themes, light and dark, plus a highlight color of your choice.
 - Interface sounds with a volume slider, a startup screen, and a short tour on first launch.
 - **Steam Deck**: bigger controls, full controller navigation, and one-click setup of the launch option mods need under Proton.
 - Choose which drives hold your modpacks and downloads, and free up space with one click.

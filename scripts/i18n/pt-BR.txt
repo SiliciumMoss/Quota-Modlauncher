@@ -985,3 +985,6 @@
 983	mod próprio
 984	do Nexus Mods
 985	instalado de um arquivo
+986	Companhia
+987	Suave
+988	Menta

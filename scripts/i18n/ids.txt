@@ -984,3 +984,6 @@
 983	custom mod
 984	from Nexus Mods
 985	installed from a file
+986	Company
+987	Dim
+988	Mint

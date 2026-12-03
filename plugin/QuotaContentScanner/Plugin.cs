@@ -25,7 +25,7 @@ namespace QuotaContentScanner
     [BepInPlugin(Guid, Name, Version)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "io.quota.contentscanner", Name = "Quota Content Scanner", Version = "1.1.0";
+        public const string Guid = "io.quota.contentscanner", Name = "Quota Content Scanner", Version = "1.2.0";
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> Enabled, ExportModels, ForceRescan;
         internal static ConfigEntry<int> MaxVertices, TextureSize;
@@ -101,6 +101,8 @@ namespace QuotaContentScanner
                 Plugin.Log.LogInfo("Mods unchanged since the last scan. Nothing to do.");
                 yield break;
             }
+            // Start clean, so nothing from an earlier scan is left behind.
+            foreach (var d in new[] { imgDir, modelDir }) { try { if (Directory.Exists(d)) Directory.Delete(d, true); } catch { } }
             Directory.CreateDirectory(imgDir);
             Directory.CreateDirectory(modelDir);
             Plugin.Log.LogInfo("Scanning content…");
@@ -237,7 +239,9 @@ namespace QuotaContentScanner
                     var player = R.Get(sor, "localPlayerController");
                     if (R.Get(player, "thisPlayerModel") is SkinnedMeshRenderer body)
                     {
-                        var glb = Glb.ExportRenderers(new Renderer[] { body }, body.transform, Plugin.MaxVertices.Value, Plugin.TextureSize.Value);
+                        // Relative to the player itself, so the crewmate stands upright.
+                        var upright = player is Component pc ? pc.transform : body.transform;
+                        var glb = Glb.ExportRenderers(new Renderer[] { body }, upright, Plugin.MaxVertices.Value, Plugin.TextureSize.Value);
                         if (glb != null) { File.WriteAllBytes(Path.Combine(modelDir, "player.glb"), glb); playerModel = "models/player.glb"; }
                     }
                 }
@@ -267,7 +271,7 @@ namespace QuotaContentScanner
             var doc = J.O(
                 "format", "quota-content", "version", 1, "scannedAt", DateTime.UtcNow.ToString("o"),
                 "game", J.O("version", R.Int(R.Get(R.FindType("GameNetworkManager"), "Instance"), "gameVersionNum", 0), "unity", Application.version),
-                "scanner", Plugin.Version, "scrapValueMultiplier", scrapMultiplier, "playerModel", playerModel,
+                "scanner", Plugin.Version, "scrapValueMultiplier", scrapMultiplier, "playerModel", playerModel, "playerUpright", playerModel != null,
                 "plugins", Chainloader.PluginInfos.Values.Select(pi => (object)J.O("guid", pi.Metadata.GUID, "name", pi.Metadata.Name, "version", pi.Metadata.Version.ToString())).ToList(),
                 "creatures", creatures.Values.Cast<object>().ToList(), "moons", moons, "items", items, "cosmetics", cosmetics,
                 "stats", J.O("models", modelsSaved, "modelsSkipped", modelsSkipped, "seconds", (DateTime.UtcNow - started).TotalSeconds));
@@ -595,7 +599,8 @@ namespace QuotaContentScanner
         {
             int vc = mesh.vertexCount;
             if (vc == 0) return null;
-            try { mesh.vertexBufferTarget |= GraphicsBuffer.Target.Raw; mesh.indexBufferTarget |= GraphicsBuffer.Target.Raw; } catch { }
+            // Read the buffers as they are. Changing vertexBufferTarget/indexBufferTarget makes Unity rebuild
+            // them, which fails for locked meshes and can leave the game's own mesh without an index buffer.
             var d = new MeshData { v = new Vector3[vc] };
             var streams = new Dictionary<int, byte[]>();
             bool havePos = false;

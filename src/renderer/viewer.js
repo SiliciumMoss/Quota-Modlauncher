@@ -24,6 +24,10 @@ async function load(src) {
   if (typeof src === 'string') return loadGlb(src);
   if (src.planet) return planet(src.planet, src.risk);
   const obj = await loadGlb(src.url);
+  if (src.standUp) { obj.rotation.x = -Math.PI / 2; const g = new THREE.Group(); g.add(obj); obj.updateMatrixWorld(); return applyTexture(g, src); }
+  return applyTexture(obj, src);
+}
+async function applyTexture(obj, src) {
   if (src.texture) {
     const tex = await loadTexture(src.texture);
     obj.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.map = tex; o.material.color.set(0xffffff); o.material.needsUpdate = true; } });
