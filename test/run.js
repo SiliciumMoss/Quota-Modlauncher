@@ -542,12 +542,12 @@ const log = { info() {}, warn() {}, error() {}, debug() {} };
     const keys = [...new Set(fs.readFileSync(path.join(dir, 'keys.txt'), 'utf8').split(/\r?\n/).map(x => x.trimEnd()).filter(Boolean))];
     const holders = x => (x.match(/\{s\}|\{\d+\}|<\d+>/g) || []).sort().join(' ');
     for (const lang of ['de', 'fr', 'es', 'pt-BR', 'pl', 'ru']) {
-      const dict = (await import(path.join(__dirname, '..', 'src', 'renderer', 'locales', lang + '.js'))).default;
+      const dict = (await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'renderer', 'locales', lang + '.js')).href)).default;
       for (const k of keys) { assert.ok(dict[k], `${lang} is missing “${k}”`); assert.strictEqual(holders(dict[k]), holders(k), `${lang}: ${k}`); }
     }
   });
   await t('translator handles numbers, names inside sentences and nested phrases', async () => {
-    const i18n = await import(path.join(__dirname, '..', 'src', 'renderer', 'i18n.js'));
+    const i18n = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'src', 'renderer', 'i18n.js')).href);
     i18n.useDictionary({ '{0} mods': '{0} Mods', 'Share {s}': '{s} teilen', 'Edited {s}': 'Bearbeitet {s}', '{0} min ago': 'vor {0} Min.', 'Game {0}': 'Spiel {0}', 'Export as .r2z (r2modman)': 'Als .r2z exportieren (r2modman)', '{s} needs {s} to run.': '{s} braucht {s}.' });
     assert.strictEqual(i18n.tr('12 mods'), '12 Mods');
     assert.strictEqual(i18n.tr('Share Friday Night Crew'), 'Friday Night Crew teilen');
