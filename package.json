@@ -1,0 +1,101 @@
+{
+  "name": "quota-mod-manager",
+  "version": "1.1.0",
+  "description": "Lethal Company mod manager — Thunderstore & Nexus Mods, modpacks, dependency resolution, version checks.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "demo": "QUOTA_DEMO=1 electron .",
+    "demo:win": "set QUOTA_DEMO=1&& electron .",
+    "test": "node test/run.js",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win dir --x64 && node scripts/build-installer.js",
+    "dist:linux": "electron-builder --linux AppImage deb",
+    "dist:win:builder": "electron-builder --win nsis --x64",
+    "screenshots": "QUOTA_DEMO=1 QUOTA_USERDATA=./.shots-data electron scripts/screenshots.js docs/screenshots"
+  },
+  "keywords": [],
+  "author": "SiliciumMoss",
+  "license": "MIT",
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.0",
+    "@fontsource/barlow-condensed": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/vt323": "^5.3.0",
+    "adm-zip": "^0.6.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "Quota",
+  "build": {
+    "appId": "io.quota.modmanager",
+    "productName": "Quota",
+    "copyright": "MIT",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "protocols": [
+      {
+        "name": "Nexus Mods",
+        "schemes": [
+          "nxm"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Quota Mod Manager",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "license": "LICENSE.txt",
+      "artifactName": "Quota-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Quota-Portable-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Game",
+      "icon": "build/icon.png",
+      "mimeTypes": [
+        "x-scheme-handler/nxm"
+      ],
+      "artifactName": "Quota-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.games"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SiliciumMoss/Quota-Modlauncher.git"
+  },
+  "homepage": "https://github.com/SiliciumMoss/Quota-Modlauncher"
+}

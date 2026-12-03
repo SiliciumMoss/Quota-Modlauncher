@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https: quota-demo:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src 'self'" />
+<title>Quota</title>
+<link rel="stylesheet" href="../../node_modules/@fontsource/barlow/400.css" />
+<link rel="stylesheet" href="../../node_modules/@fontsource/barlow/500.css" />
+<link rel="stylesheet" href="../../node_modules/@fontsource/barlow/600.css" />
+<link rel="stylesheet" href="../../node_modules/@fontsource/barlow-condensed/500.css" />
+<link rel="stylesheet" href="../../node_modules/@fontsource/barlow-condensed/600.css" />
+<link rel="stylesheet" href="../../node_modules/@fontsource/barlow-condensed/700.css" />
+<link rel="stylesheet" href="../../node_modules/@fontsource/ibm-plex-mono/400.css" />
+<link rel="stylesheet" href="../../node_modules/@fontsource/vt323/index.css" />
+<link rel="stylesheet" href="console.css" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="splash" aria-hidden="true">
+    <div class="sp-stripe top"></div>
+    <div class="sp-center">
+      <svg class="sp-logo" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M7 16 L17 6" /><path d="M11 18 L19 10"/><path d="M5 12 L13 4"/></svg>
+      <div class="sp-word">Quota</div>
+      <div class="sp-bar"><div id="sp-fill"></div></div>
+      <div class="sp-status" id="sp-status">Starting up</div>
+    </div>
+    <div class="sp-stripe bottom"></div>
+  </div>
+  <header id="titlebar">
+    <div class="tb-brand">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M7 16 L17 6" /><path d="M11 18 L19 10"/><path d="M5 12 L13 4"/></svg>
+      <span>Quota</span>
+    </div>
+    <button id="profile-switch" class="tb-profile" title="Switch profile">
+      <span class="tbp-name" id="pc-name">—</span>
+      <span class="tbp-meta" id="pc-meta"></span>
+      <svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <button id="update-pill" class="pill accent hidden" title="A new version of Quota is ready"></button>
+    <span id="demo-badge" class="pill hidden" title="Showing built-in sample data — Thunderstore and Nexus aren't contacted">Demo data</span>
+    <div class="tb-drag"></div>
+    <button class="tb-icon" id="theme-toggle" title="Toggle light / dark"></button>
+    <div class="winbtns">
+      <button data-win="min" title="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+      <button data-win="max" title="Maximize"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7"/></svg></button>
+      <button data-win="close" class="close" title="Close"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+    </div>
+  </header>
+
+  <div id="app">
+    <nav id="nav">
+      <a data-view="installed"><i data-icon="box"></i><span>Installed</span><b id="nav-installed-count"></b></a>
+      <a data-view="online"><i data-icon="compass"></i><span>Browse</span></a>
+      <a data-view="nexus"><i data-icon="hex"></i><span>Nexus Mods</span></a>
+      <a data-view="custom"><i data-icon="wrench"></i><span>Custom mods</span><b id="nav-custom-count" class="warn"></b></a>
+      <hr>
+      <a data-view="profiles"><i data-icon="layers"></i><span>Modpacks</span></a>
+      <a data-view="history"><i data-icon="history"></i><span>History</span></a>
+      <a data-view="compat"><i data-icon="shield"></i><span>Health check</span><b id="nav-compat-count" class="warn"></b></a>
+      <a data-view="troubleshoot"><i data-icon="bug"></i><span>Troubleshoot</span><b id="nav-trouble-count" class="warn"></b></a>
+      <a data-view="config"><i data-icon="sliders"></i><span>Config</span></a>
+      <a data-view="logs"><i data-icon="list"></i><span>Logs</span></a>
+      <div class="nav-spacer"></div>
+      <a data-view="settings"><i data-icon="gear"></i><span>Settings</span></a>
+    </nav>
+    <main id="main"></main>
+    <aside id="drawer" class="hidden"></aside>
+  </div>
+
+  <section id="console-dock" class="hidden"><div class="cd-grip" id="cd-grip" title="Drag to resize"></div><div id="console-root"></div></section>
+
+  <footer id="dock">
+    <div class="dock-game" id="game-status"></div>
+    <div class="dock-progress hidden" id="progress">
+      <div class="pg-text" id="pg-text"></div>
+      <div class="pg-bar"><div id="pg-fill"></div></div>
+    </div>
+    <div class="dock-actions">
+      <button id="btn-console" class="btn quiet console-btn" title="Live game console"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="m7 9.5 3 2.5-3 2.5M12.5 15h4"/></svg>Console<b id="console-badge"></b></button>
+      <button id="btn-vanilla" class="btn quiet">Play vanilla</button>
+      <button id="btn-launch" class="launch">
+        <span class="launch-stripe"></span>
+        <span class="launch-body"><span class="launch-label">Play modded</span><span class="launch-sub" id="launch-sub"></span></span>
+      </button>
+    </div>
+  </footer>
+
+  <div id="toasts"></div>
+  <div id="modal-root"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

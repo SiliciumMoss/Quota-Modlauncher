@@ -1,0 +1,225 @@
+// Drives the app in demo mode and captures screenshots of every view.
+// Usage: QUOTA_DEMO=1 QUOTA_USERDATA=/tmp/q electron scripts/screenshots.js <outdir>
+'use strict';
+const { app, BrowserWindow } = require('electron');
+const fs = require('fs');
+const path = require('path');
+
+const out = path.resolve(process.argv[process.argv.length - 1]);
+fs.mkdirSync(out, { recursive: true });
+// pre-seed settings so first-run dialog doesn't show
+const ud = process.env.QUOTA_USERDATA;
+fs.mkdirSync(ud, { recursive: true });
+fs.writeFileSync(path.join(ud, 'settings.json'), JSON.stringify({ firstRun: false, nexusApiKey: 'demo-key', activeProfile: 'Friday Night Crew' }));
+
+app.setName('Quota'); app.setVersion(require('../package.json').version);
+require('../src/main/main.js');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+let handled = false;
+app.on('browser-window-created', (_e, win) => {
+  if (handled) return; handled = true;
+  win.once('ready-to-show', async () => {
+    win.setSize(1440, 900);
+    const js = code => win.webContents.executeJavaScript(`(async()=>{${code}})()`);
+    const shot = async name => { await wait(700); const img = await win.webContents.capturePage(); fs.writeFileSync(path.join(out, name + '.png'), img.toPNG()); console.log('shot', name); };
+    try {
+      await wait(1500);
+      // Build a realistic profile
+      await js(`
+        const api=(c,...a)=>window.quota.call(c,...a);
+        await api('catalog:load');
+        await api('profiles:create','Friday Night Crew','v73').catch(()=>{});
+        await api('profiles:select','Friday Night Crew');
+        await api('mods:install',[{full_name:'BepInEx-BepInExPack'},{full_name:'Moonbase-ExtraMoons'},{full_name:'Sparrow-BiggerCrew',version:'3.0.2'},
+          {full_name:'Dustbowl-TerminalPlus'},{full_name:'Lumen-QuickTerminal'},{full_name:'Quartermaster-ShipLoot'},{full_name:'NightShift-MoreScrapTypes',version:'1.8.0'},
+          {full_name:'Thumper-HUDRework'},{full_name:'Baboon-EmoteWheel'},{full_name:'Antenna-OldRadio'},{full_name:'Coilhead-FlashlightFix'},{full_name:'Hoarder-ItemQuickSwitch'}]);
+        await api('mods:toggle','Coilhead-FlashlightFix',false);
+        await api('profiles:update','Friday Night Crew',{notes:'Thursday & Friday sessions. Everyone needs this exact pack.'});
+        await api('profiles:create','v50 Speedrun','v50').catch(()=>{});
+        await api('profiles:update','v50 Speedrun',{versionLock:true});
+        await api('profiles:select','v50 Speedrun');
+        await api('mods:install',[{full_name:'BepInEx-BepInExPack'},{full_name:'Moonbase-ExtraMoons'}]);
+        await api('profiles:create','Vanilla+','v73').catch(()=>{});
+        await api('profiles:select','Friday Night Crew');
+      `);
+      // demo covers (original artwork generated for the demo)
+      for (const [pn, f] of [['Friday Night Crew', 'friday.jpg'], ['v50 Speedrun', 'speedrun.jpg']]) fs.copyFileSync(path.join(__dirname, 'demo-covers', f), path.join(ud, 'profiles', pn, 'cover.jpg'));
+      // a custom mod (edited ExtraMoons) + a modpack waiting for another custom mod
+      { const P = global.__quotaProfiles, C = P.custom, AdmZip = require('adm-zip');
+        const crew = P.read('Friday Night Crew'); const mod = crew.mods.find(m => m.full_name === 'Dustbowl-TerminalPlus');
+        const kit = new AdmZip(C.buildEditKit({ mod, profileDir: P.dir('Friday Night Crew'), archivePath: path.join(ud, 'downloads', `Dustbowl-TerminalPlus-${mod.version}.zip`), gameVersion: 'v73', catalogPkg: null }));
+        kit.updateFile('package/manifest.json', Buffer.from(JSON.stringify({ name: 'TerminalPlus', version_number: '4.0.2', description: 'Fixes the macro null-reference when QuickTerminal is installed' })));
+        const kp = path.join(ud, 'kit.zip'); kit.writeZip(kp);
+        const ins = C.inspect(kp);
+        const saved = C.add(ins.pkg, { ...ins.meta, author: 'NightCrew', name: 'TerminalPlus_Fixed' });
+        await P.installCustom('Friday Night Crew', [saved.id], { replaceOriginal: true });
+        const dll = path.join(ud, 'LobbyTimer.dll'); fs.writeFileSync(dll, 'x');
+        const ins2 = C.inspect(dll); C.add(ins2.pkg, { ...ins2.meta, author: 'NightCrew', version: '0.3.0', description: 'Shows how long the lobby has been open.' });
+        const v = P.read('v50 Speedrun'); v.pendingCustom = [{ id: 'Kettle-SpeedrunSplits', version: '2.1.0', hash: 'f3a9c1d27b8e', enabled: true }]; P.write(v);
+      }
+      // fake a game session log
+      const pdir = path.join(ud, 'profiles', 'Friday Night Crew', 'BepInEx');
+      fs.writeFileSync(path.join(pdir, 'LogOutput.log'), DEMO_LOG);
+      await js(`location.reload()`);
+      await wait(700); await shot('00-startup-dark');
+      await wait(1800);
+      const theme = t => js(`window.__quota.setSetting({theme:'${t}'})`);
+      const go = v => js(`window.__quota.go('${v}')`);
+      await theme('dark');
+      await go('installed'); await wait(600); await shot('01-installed-dark');
+      await js(`window.__quota.openDetail('Sparrow-BiggerCrew')`); await shot('02-mod-detail-dark');
+      await go('online'); await wait(900); await shot('03-browse-dark');
+      await js(`window.__quota.openDetail('Moonbase-ExtraMoons')`); await wait(300); await shot('04-browse-detail-dark');
+      await js(`window.__quota.installFlow([{full_name:'Bracken-SuitPack'},{full_name:'Jester-LateJoin'}])`); await shot('05-install-plan-dark');
+      await js(`document.querySelector('.modal-bg').remove()`);
+      await go('profiles'); await wait(500); await shot('06-modpacks-dark');
+      await js(`window.__quota.shareDialog('Friday Night Crew', async (n, f) => f())`); await wait(300); await shot('06b-share-options-dark');
+      await js(`document.querySelector('.modal-bg').remove()`);
+      await js(`document.querySelector('[data-pm="Friday Night Crew"]').click()`); await shot('07-modpack-menu-dark');
+      await js(`document.querySelector('.menu')?.remove()`);
+      await go('compat'); await wait(900); await shot('08-health-check-dark');
+      await go('logs'); await wait(1500); await shot('09-logs-dark');
+      await theme('light');
+      await go('installed'); await wait(600); await shot('10-installed-light');
+      await go('online'); await wait(900); await shot('11-browse-light');
+      await js(`window.__quota.openDetail('Moonbase-ExtraMoons')`); await wait(300); await shot('12-browse-detail-light');
+      await go('nexus'); await wait(800); await shot('13-nexus-light');
+      await go('config'); await wait(400);
+      await js(`[...document.querySelectorAll('.filelist [data-f]')].find(d=>d.dataset.f.includes('ExtraMoons')).click()`); await wait(300);
+      await js(`const i=document.querySelector('.entry input[type=text]'); i.value='2.5'; i.dispatchEvent(new Event('input'))`);
+      await shot('14-config-light');
+      await go('profiles'); await wait(300);
+      await js(`document.querySelector('[data-share="Friday Night Crew"]').click()`); await wait(600); await shot('15-share-code-light');
+      await js(`document.querySelector('.modal-bg').remove()`);
+      await go('settings'); await wait(300); await shot('16-settings-light');
+      await js(`document.querySelector('.body').scrollTop=560`); await shot('17-settings-storage-light');
+      await theme('dark');
+      await go('installed'); await wait(500);
+      await js(`document.querySelector('#profile-switch').click()`); await wait(300); await shot('18-profile-switcher-dark');
+      await js(`document.querySelector('.menu')?.remove()`);
+      // custom mods
+      await go('custom'); await wait(600); await shot('26-custom-mods-dark');
+      await theme('light'); await wait(300); await shot('27-custom-mods-light'); await theme('dark');
+      await go('installed'); await wait(400);
+      await js(`const r=document.querySelector('[data-full="NightCrew-TerminalPlus_Fixed"]'); r.scrollIntoView({block:'center'}); r.classList.add('selected'); document.querySelector('[data-menu="NightCrew-TerminalPlus_Fixed"]').click()`); await wait(300); await shot('28-installed-custom-menu-dark');
+      await js(`document.querySelector('.menu')?.remove()`);
+      // first-run tour
+      await go('installed'); await wait(300);
+      await js(`window.__quota.startTour(0)`); await wait(400); await shot('40-tour-welcome-dark');
+      await js(`window.__quota.startTour(2)`); await wait(500); await shot('41-tour-browse-dark');
+      await js(`window.__quota.startTour(6)`); await wait(500); await shot('42-tour-play-dark');
+      await js(`document.querySelector('#tour')?.remove()`);
+      // settings: sounds & deck
+      await go('settings'); await wait(400); await shot('43-settings-sounds-dark');
+      await js(`document.querySelector('.body').scrollTop = 1500`); await wait(200); await shot('44-settings-deck-updates-dark');
+      // themes & highlight colors
+      for (const [th, ac, n] of [['midnight', '#4aa8ff', '45-theme-midnight-blue'], ['rust', '#ff7a2f', '46-theme-rust-orange'], ['facility', '#5ed16a', '47-theme-facility-green'], ['paper', '#ef4b4b', '48-theme-paper-red']]) {
+        await js(`await window.__quota.setSetting({theme:'${th}', accent:'${ac}'})`); await go('installed'); await wait(400); await shot(n);
+      }
+      await js(`await window.__quota.setSetting({theme:'dark', accent:'#9b7bff'})`); await go('settings'); await wait(400); await shot('49-settings-themes-violet');
+      await js(`await window.__quota.setSetting({theme:'dark', accent:'#f2c12e'})`);
+      // history: a couple of real snapshots
+      await js(`await window.quota.call('snap:create','Before the weekend session')`);
+      await js(`await window.quota.call('mods:install',[{full_name:'Bracken-SuitPack'}])`);
+      await js(`await window.quota.call('mods:uninstall','Antenna-OldRadio',{})`);
+      await go('history'); await wait(500); await shot('29-history-dark');
+      await js(`window.__quota.snapshotDiff((await window.quota.call('snap:list'))[2].id)`); await wait(400); await shot('30-snapshot-diff-dark');
+      await js(`document.querySelector('.modal-bg')?.remove()`);
+      // what's new before updating
+      await go('installed'); await wait(300);
+      await js(`window.__quota.whatsNewDialog(window.__quota.S.profile.mods.filter(m=>m.update).map(m=>({full_name:m.full_name,from:m.version,to:m.update})))`); await wait(800); await shot('31-whats-new-dark');
+      await js(`document.querySelector('.modal-bg')?.remove()`);
+      // troubleshoot
+      fs.writeFileSync(path.join(pdir, 'LogOutput.log'), DEMO_LOG + TROUBLE_LOG);
+      await go('troubleshoot'); await wait(900); await shot('32-troubleshoot-dark');
+      await theme('light'); await wait(300); await shot('33-troubleshoot-light'); await theme('dark');
+      await js(`window.__quota.S.tsTab='bisect'; window.__quota.go('troubleshoot')`); await wait(600); await shot('34-bisect-start-dark');
+      await js(`await window.quota.call('bisect:start', null); await window.__quota.refreshProfile(); window.__quota.go('troubleshoot')`); await wait(700); await shot('35-bisect-round-dark');
+      await js(`await window.quota.call('bisect:answer', true); await window.quota.call('bisect:answer', false); await window.quota.call('bisect:answer', true); await window.quota.call('bisect:answer', true); await window.__quota.refreshProfile(); window.__quota.go('troubleshoot')`); await wait(700); await shot('36-bisect-found-dark');
+      await js(`await window.quota.call('bisect:clear')`);
+      // config tools
+      await go('config'); await wait(200);
+      await js(`window.__quota.S.cfgMode='changed'; window.__quota.go('config')`); await wait(600); await shot('37-config-changed-dark');
+      await js(`window.__quota.S.cfgMode='compare'; window.__quota.S.cfgCompare='Friday Night Crew (2)'; window.__quota.go('config')`); await wait(800);
+      await js(`window.__quota.S.cfgMode='edit'`);
+      await js(`window.__quota.presetsDialog()`); await wait(300); await shot('38-presets-dark');
+      await js(`document.querySelector('.modal-bg')?.remove()`);
+      // cleanup
+      fs.writeFileSync(path.join(ud, 'downloads', 'Retired-OldMoonPack-2.0.0.zip'), Buffer.alloc(3_400_000));
+      fs.writeFileSync(path.join(ud, 'downloads', 'Retired-RadioFix-0.9.0.zip'), Buffer.alloc(820_000));
+      fs.writeFileSync(path.join(ud, 'downloads', 'Sparrow-BiggerCrew-3.1.0.zip.part'), Buffer.alloc(1_200_000));
+      await js(`window.__quota.cleanupDialog()`); await wait(700); await shot('39-cleanup-dark');
+      await js(`document.querySelector('.modal-bg')?.remove()`);
+      // compare
+      await js(`window.__quota.S.compareRef = await window.quota.call('modlist:fromProfile','v50 Speedrun'); window.__quota.go('compare')`); await wait(900); await shot('19-compare-dark');
+      await theme('light'); await wait(300); await shot('20-compare-light'); await theme('dark');
+      await js(`window.__quota.exportModlistDialog('Friday Night Crew')`); await wait(300); await shot('21-export-modlist-dark');
+      await js(`document.querySelector('.modal-bg').remove()`);
+      // launch → console
+      await js(`window.__quota.S.settings.logPanelOnLaunch=false`);
+      await go('installed'); await wait(400);
+      fs.writeFileSync(path.join(pdir, 'LogOutput.log'), '');
+      await js(`window.quota.call('game:launch', {})`); await wait(600);
+      fs.appendFileSync(path.join(pdir, 'LogOutput.log'), DEMO_LOG); await wait(1500);
+      await js(`document.querySelector('#btn-launch').classList.add('running'); document.querySelector('.launch-label').textContent='Game running'`);
+      await shot('22-console-docked-dark');
+      await theme('light'); await wait(300); await shot('23-console-docked-light'); await theme('dark');
+      // import preview of a .quotapack (built by the same code the Save button uses)
+      await js(`window.__quotaBuild = true`);
+      fs.writeFileSync(path.join(ud, 'Friday Night Crew.quotapack'), global.__quotaProfiles.buildQuotaPack('Friday Night Crew', '1.0.0'));
+      await js(`document.querySelector('#console-dock').classList.add('hidden')`);
+      await js(`window.__quota.importPreview(await window.quota.call('pack:previewPath', ${JSON.stringify(path.join(ud, 'Friday Night Crew.quotapack'))}))`).catch(()=>{});
+      await wait(800); await shot('25-import-quotapack-dark');
+      await js(`document.querySelector('.modal-bg')?.remove()`);
+      await js(`window.quota.call('console:popout')`); await wait(2200);
+      const pop = BrowserWindow.getAllWindows().find(w => w !== win);
+      if (pop) { pop.setSize(1100, 620); fs.appendFileSync(path.join(pdir, 'LogOutput.log'), '[Info   :  ExtraMoons] Landing sequence complete on Cinder\n[Warning:WeatherTweaks] Eclipsed + Flooded combo is experimental\n'); await wait(1500); const im = await pop.webContents.capturePage(); fs.writeFileSync(path.join(out, '24-console-popout.png'), im.toPNG()); console.log('shot 24-console-popout'); }
+    } catch (e) { console.error('SCREENSHOT ERROR', e.stack || e); }
+    app.exit(0);
+  });
+});
+
+const TROUBLE_LOG = `[Error  : Unity Log] NullReferenceException: Object reference not set to an instance of an object
+Stack trace:
+  at BiggerCrew.Patches.LobbySizePatch.Postfix (StartOfRound __instance) [0x0003a]
+  at (wrapper dynamic-method) StartOfRound.DMD<StartOfRound::OnClientConnect>(StartOfRound,ulong)
+[Error  : Unity Log] NullReferenceException: Object reference not set to an instance of an object
+Stack trace:
+  at BiggerCrew.Patches.LobbySizePatch.Postfix (StartOfRound __instance) [0x0003a]
+[Error  :  HarmonyX] Failed to patch void HUDManager::Update(): System.MissingMethodException: Method not found: void HUDManager.UpdateHealthUI(int,bool)
+  at HUDRework.Patches.HealthPatch.Prefix ()
+[Error  : Unity Log] [Netcode] NetworkObject (NetworkObjectId: 412) is not spawned; ClientRpc dropped
+  at EmoteWheel.Network.EmoteSync.PlayEmoteClientRpc (System.Int32 id)
+`;
+const DEMO_LOG = `[Message:   BepInEx] BepInEx 5.4.21.0 - Lethal Company (12/3/2026 8:41:07 PM)
+[Info   :   BepInEx] Running under Unity v2022.3.9.2830172
+[Info   :   BepInEx] CLR runtime version: 4.0.30319.42000
+[Message:   BepInEx] Preloader started
+[Info   :   BepInEx] Loaded 1 patcher method from [BepInEx.Preloader 5.4.21.0]
+[Message:   BepInEx] Preloader finished
+[Message:   BepInEx] Chainloader ready
+[Message:   BepInEx] Chainloader started
+[Info   :   BepInEx] 10 plugins to load
+[Info   :   BepInEx] Loading [ShipAPI 2.3.0]
+[Info   :   ShipAPI] Registered 0 items, 12 moons, 3 enemies
+[Info   :   BepInEx] Loading [NetSync 1.4.2]
+[Info   :   BepInEx] Loading [ExtraMoons 5.2.0]
+[Info   :  ExtraMoons] Injecting 12 moon definitions into terminal catalogue
+[Info   :   BepInEx] Loading [BiggerCrew 3.0.2]
+[Message:BiggerCrew] Max players set to 16
+[Info   :   BepInEx] Loading [TerminalPlus 4.0.1]
+[Warning:TerminalPlus] QuickTerminal detected — command aliases may collide
+[Info   :   BepInEx] Loading [QuickTerminal 1.2.0]
+[Error  :   BepInEx] Could not load [OldRadio 1.0.0] because it has missing dependencies: com.antenna.audiocore
+[Info   :   BepInEx] Loading [HUDRework 1.6.2]
+[Debug  :  HUDRework] Built 14 HUD elements in 38ms
+[Info   :   BepInEx] Loading [EmoteWheel 2.1.0]
+[Message:   BepInEx] Chainloader startup complete
+[Info   : Unity Log] Lobby created: 8f2c1a
+[Warning: Unity Log] The referenced script (Unknown) on this Behaviour is missing!
+[Info   :  ExtraMoons] Routing ship to moon 'Cinder'
+[Error  : Unity Log] NullReferenceException: Object reference not set to an instance of an object
+  at TerminalPlus.Macros.Run (System.String cmd) [0x00012]
+[Info   :ShipLoot] Ship scrap total: 1,284
+`;

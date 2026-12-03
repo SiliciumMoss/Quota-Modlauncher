@@ -1,0 +1,48 @@
+/* Game console — the one place Quota goes full old-school phosphor. */
+.gc {
+  --p: #4dff7a; --p2: #2fd65a; --pdim: #1f8a3c; --pfaint: rgba(77,255,122,.08);
+  --amber: #ffcf4d; --hot: #ff5f4d;
+  position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0;
+  background: radial-gradient(ellipse at 50% 40%, #06180b 0%, #020a04 70%); color: var(--p);
+  font-family: 'VT323', ui-monospace, monospace; overflow: hidden;
+}
+.gc-bar { display: flex; align-items: center; gap: 14px; height: 38px; padding: 0 10px 0 14px; border-bottom: 1px solid rgba(77,255,122,.18); background: rgba(0,0,0,.35); font-family: 'Barlow', system-ui, sans-serif; font-size: 13px; position: relative; z-index: 2; flex: none; }
+.gc-title { display: flex; align-items: center; gap: 9px; color: var(--p); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.gc-led { width: 9px; height: 9px; border-radius: 50%; background: var(--pdim); flex: none; }
+.gc-led.live { background: var(--p); box-shadow: 0 0 8px var(--p); animation: gcPulse 1.6s ease-in-out infinite; }
+@keyframes gcPulse { 50% { opacity: .45; } }
+.gc-stats { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--pdim); white-space: nowrap; }
+.gc-stats > span { margin-right: 6px; }
+.gc-chip { font: inherit; height: 24px; padding: 0 9px; border-radius: 12px; border: 1px solid rgba(77,255,122,.25); background: none; color: var(--p2); cursor: pointer; }
+.gc-chip b { font-weight: 600; }
+.gc-chip.err b { color: var(--hot); } .gc-chip.warn b { color: var(--amber); }
+.gc-chip.on { background: var(--p); color: #021006; border-color: var(--p); }
+.gc-chip.on b { color: #021006; }
+.gc-find { width: 150px; height: 26px; border-radius: 4px; border: 1px solid rgba(77,255,122,.25); background: rgba(0,0,0,.4); color: var(--p); padding: 0 8px; font: 18px/1 'VT323', monospace; outline: none; }
+.gc-find:focus { border-color: var(--p); box-shadow: 0 0 0 2px rgba(77,255,122,.15); }
+.gc-find::placeholder { color: var(--pdim); }
+.gc-tools { display: flex; gap: 2px; }
+.gc-tools button { width: 30px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 4px; background: none; color: var(--p2); cursor: pointer; }
+.gc-tools button:hover { background: var(--pfaint); color: var(--p); }
+.gc-tools button.on { background: var(--p); color: #021006; }
+.gc-tools svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.gc-screen { flex: 1; overflow: auto; padding: 10px 16px 14px; font-size: 19px; line-height: 1.08; text-shadow: 0 0 2px rgba(77,255,122,.45), 0 0 10px rgba(77,255,122,.12); user-select: text; position: relative; z-index: 1; }
+.gc-l { white-space: pre-wrap; word-break: break-word; }
+.gc-l.cont { padding-left: 15ch; }
+.gc-src { color: var(--pdim); text-shadow: none; display: inline-block; width: 14ch; margin-right: 1ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
+.gc-l.debug { color: var(--pdim); }
+.gc-l.warning { color: var(--amber); text-shadow: 0 0 2px rgba(255,207,77,.4); }
+.gc-l.error, .gc-l.fatal { color: #021006; background: var(--p2); text-shadow: none; margin: 0 -6px; padding: 0 6px; border-radius: 2px; }
+.gc-l.cont.error, .gc-l.cont.fatal { padding-left: calc(15ch + 6px); }
+.gc-l.error .gc-src, .gc-l.fatal .gc-src { color: #0b3d18; }
+.gc-l.dim { color: var(--pdim); }
+.gc mark { background: var(--amber); color: #120c00; text-shadow: none; }
+.gc-prompt { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+.gc-cursor { display: inline-block; width: .6em; height: 1em; background: var(--p); box-shadow: 0 0 6px var(--p); animation: gcBlink 1.05s steps(1) infinite; }
+@keyframes gcBlink { 50% { opacity: 0; } }
+.gc-glass { pointer-events: none; position: absolute; inset: 38px 0 0; z-index: 3;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.28) 2px 3px), radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); }
+.gc.has-err .gc-led:not(.live) { background: var(--hot); }
+.gc-screen::-webkit-scrollbar { width: 10px; }
+.gc-screen::-webkit-scrollbar-thumb { background: rgba(77,255,122,.25); border-radius: 5px; border: 3px solid transparent; background-clip: content-box; }
+@media (prefers-reduced-motion: reduce) { .gc-cursor, .gc-led.live { animation: none; } }
