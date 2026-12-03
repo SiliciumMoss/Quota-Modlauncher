@@ -1,0 +1,986 @@
+0	Loading settings
+1	Switch profile
+2	A new version of Quota is ready
+3	Showing built-in sample data. Thunderstore and Nexus aren’t contacted
+4	Demo data
+5	Switch to dark mode
+6	Switch to light mode
+7	Minimize
+8	Maximize
+9	Close
+10	Installed
+11	Browse
+12	Nexus Mods
+13	Content
+14	Custom mods
+15	Modpacks
+16	History
+17	Health check
+18	Troubleshoot
+19	Config
+20	Logs
+21	Settings
+22	Drag to resize
+23	Live game console
+24	Console
+25	Play vanilla
+26	Play modded
+27	Starting up
+28	Reading your modpacks
+29	Looking for Lethal Company
+30	Found Lethal Company {0}
+31	Lethal Company not found yet
+32	Ready
+33	Game {0}
+34	{0} mod
+35	{0} mods
+36	{0} update
+37	{0} updates
+38	Update {0} mod
+39	Update all {0}
+40	Install from file
+41	More
+42	Filter installed mods
+43	Who needs it
+44	Everyone needs it. Click to show only these.
+45	Only the host needs it. Click to show only these.
+46	Only changes your game. Click to show only these.
+47	Everyone <0>
+48	Host only <0>
+49	Just you <0>
+50	Everyone
+51	Host only
+52	Just you
+53	Not labelled
+54	Everyone needs it
+55	Only the host needs it
+56	Only changes your game
+57	mods
+58	libraries
+59	outdated
+60	disabled
+61	Mods
+62	Libraries
+63	{0}, installed automatically because other mods need them
+64	Its author marks it as server-side: only the host needs it.
+65	Its author marks it as client-side: it only changes your game.
+66	It uses {s}, which syncs between players.
+67	It adds new things to the game that every player has to load.
+68	Its author says every player needs it.
+69	Its author didn’t say who needs it.
+70	Update to {0}
+71	{0} installed
+72	{0} skipped
+73	Kept at this version
+74	{0} is available, but you chose to keep this version
+75	You chose to keep this version
+76	Disable
+77	Enable
+78	Enabled
+79	Disabled
+80	Deprecated
+81	Custom
+82	Local file
+83	Based on {s}
+84	by {s}
+85	Version
+86	Switch version
+87	Export for editing
+88	Uninstall
+89	Open on Thunderstore
+90	Version {0} is available. You have {1}.
+91	Installed, version {0}.
+92	Installed but disabled, version {0}.
+93	You’re keeping version {0}. {1} is available, but Quota won’t update it until you allow updates again.
+94	You’re keeping version {0}.
+95	Your note
+96	Why it’s here, which version works, anything to remember
+97	Don’t update this mod, keep version {0}
+98	downloads
+99	rating
+100	size
+101	Needs
+102	{0} or newer
+103	Readme
+104	Changelog
+105	Versions
+106	Released
+107	Downloads
+108	Loading…
+109	This mod has no readme.
+110	This mod has no changelog.
+111	installed
+112	{0} mods on Thunderstore, updated {s}.
+113	Loading Thunderstore…
+114	Refresh catalog
+115	Search mods, authors and descriptions
+116	Sort
+117	Most downloaded
+118	Top rated
+119	Recently updated
+120	Newest
+121	Name
+122	Category
+123	All categories
+124	Show deprecated
+125	Layout
+126	Grid
+127	List
+128	Rating
+129	Updated {s}
+130	Update
+131	Install
+132	Update available
+133	Pinned
+134	Previous
+135	Page {0} of {1}
+136	Next
+137	No matches
+138	Try fewer words, another category, or include deprecated mods.
+139	Client-side
+140	Server-side
+141	Misc
+142	Items
+143	Bug Fixes
+144	Audio
+145	Moons
+146	Monsters
+147	Suits
+148	Cosmetics
+149	Furniture
+150	Emotes
+151	Tweaks & Quality Of Life
+152	Install {0} mods?
+153	Install {s}?
+154	One library is needed too.
+155	{0} libraries are needed too.
+156	This adds {0} KB to <0>.
+157	This adds {0} MB to <0>.
+158	One library is needed too. This adds {0} KB to <0>.
+159	One library is needed too. This adds {0} MB to <0>.
+160	{0} libraries are needed too. This adds {1} KB to <0>.
+161	{0} libraries are needed too. This adds {1} MB to <0>.
+162	for {s}
+163	Cancel
+164	Install {0} packages
+165	Already installed and up to date.
+166	Installing {s}…
+167	Installed {s}
+168	Uninstalled {s}
+169	Installing from file…
+170	Installing {s} ({0} of {1})
+171	Uninstall {s}?
+172	<0> needs this mod and may stop working.
+173	<0> need this mod and may stop working.
+174	Also remove libraries that nothing else uses
+175	Its config files are kept, so your settings come back if you reinstall.
+176	Nothing installed yet
+177	{s} is empty. Find mods on Thunderstore, or import a modpack code from a friend.
+178	Browse mods
+179	Import code
+180	No installed mod matches “{s}”.
+181	One custom mod is missing
+182	{0} custom mods are missing
+183	Add custom mods
+184	Each modpack is its own set of mods, configs and cover. Share one with your crew as a file or a code, and compare two to see what differs.
+185	Compare
+186	Stay in sync with a modpack your crew keeps on Thunderstore or behind a link
+187	Follow a modpack
+188	Import file
+189	{0} mod, for game {1}
+190	{0} mods, for game {1}
+191	{0} mods, for any game version
+192	{0} mods and {1} library, for game {2}
+193	{0} mods and {1} libraries, for game {2}
+194	{0} mods and {1} library, for game {2} (version-locked)
+195	{0} mods and {1} libraries, for game {2} (version-locked)
+196	{0} mods and {1} libraries, for any game version
+197	Edited {s}
+198	Use this modpack
+199	Share
+200	Desktop shortcut that starts the game with this modpack
+201	Shortcut
+202	Open modpack folder
+203	In use
+204	New modpack
+205	Start empty, with BepInEx ready to go
+206	Now using {s}
+207	Share {s}
+208	Modpack file
+209	One .quotapack file with every mod version, your configs, the cover image and notes. It never expires. Send it on Discord; your friends open it and Quota downloads everything.
+210	Share code
+211	A short code hosted by Thunderstore. It also works in r2modman, but has no cover and expires after a while.
+212	Edit details
+213	Set cover image
+214	Remove cover
+215	Cover updated
+216	Publish to Thunderstore
+217	Copy Thunderstore link
+218	Check the crew’s modpack now
+219	Stop following
+220	Save as modpack file
+221	Export modlist
+222	Compare with {s}
+223	Export as .r2z (r2modman)
+224	Duplicate
+225	Open folder
+226	Delete
+227	Delete {s}?
+228	Its mods and config files will be removed from this computer. Share codes you already sent keep working.
+229	Delete modpack
+230	Duplicate modpack
+231	Name for the copy
+232	Copying…
+233	Continue
+234	Saved {s}
+235	Saved {s}. Send this file to your crew.
+236	Added “{s}” to your desktop. It starts Lethal Company with this modpack.
+237	Include custom mods?
+238	Leave them out
+239	Include them
+240	Uploading modpack…
+241	Share code for {s}
+242	Copy code
+243	Code copied
+244	Import a modpack
+245	Modpack code
+246	Codes from Quota, r2modman and the Thunderstore Mod Manager all work.
+247	Looking up code…
+248	Import {s}?
+249	Import and use
+250	Importing modpack…
+251	Imported {s}
+252	Import modpack
+253	Save as
+254	library
+255	already on this computer
+256	add under Custom mods
+257	not on Thunderstore
+258	included in file
+259	Import and download {0}
+260	A few mods need you
+261	Edit modpack
+262	No cover image
+263	Change cover
+264	Add cover
+265	Game version
+266	Only install mod versions made for this game version
+267	Notes
+268	Who it’s for, server rules, anything worth remembering
+269	Save
+270	Any version
+271	Install BepInEx now (every mod needs it)
+272	Add a desktop shortcut that starts the game with this modpack
+273	Create modpack
+274	Quota warns you before launch if your game doesn’t match.
+275	Give the modpack a name.
+276	Created {s}
+277	Finds problems in {s} before they crash your game.
+278	Check again
+279	Checking…
+280	No problems found
+281	One problem will likely break this modpack
+282	{0} problems will likely break this modpack
+283	{0} packages checked.
+284	Marked deprecated by its author — it may be broken or replaced.
+285	Quota looks for missing, disabled or outdated dependencies, a missing BepInEx, deprecated mods, mods built for a different game version, two mods shipping the same DLL, incompatibilities that mods mention in their descriptions, conflict rules from Settings, and plugin load errors from your last game session.
+286	The game log streams here live while you play.
+287	Copy
+288	Clear
+289	Mod loader
+290	Filter and highlight
+291	Fatal
+292	Error
+293	Warning
+294	Message
+295	Info
+296	Debug
+297	BepInEx for this modpack
+298	Console window
+299	Include Unity messages
+300	Save to disk
+301	Problems only
+302	Normal
+303	Everything
+304	Connecting…
+305	Trending
+306	New
+307	Updated
+308	Signed in as
+309	. With a free account, downloads open on the website first.
+310	Endorsements
+311	Settings files for {s}. Changes apply the next time you start the game.
+312	Presets
+313	Form
+314	Text
+315	Save changes
+316	Edit
+317	Changed from defaults
+318	Filter files
+319	Pick a file
+320	Choose a mod on the left to change its settings.
+321	Default {s}
+322	Default {0}, allowed {1} to {2}
+323	Appearance
+324	Language
+325	Mod names and descriptions stay as their authors wrote them.
+326	Match my system
+327	Theme
+328	System switches between Steel and Concrete with your Windows setting.
+329	System
+330	Steel
+331	Concrete
+332	Midnight
+333	Rust
+334	Facility
+335	Abyss
+336	Twilight
+337	Ember
+338	Graphite
+339	Paper
+340	Snow
+341	High contrast
+342	Highlight color
+343	Used for buttons, selection and the Play button.
+344	Hazard yellow
+345	Safety orange
+346	Signal red
+347	Flare pink
+348	Ultraviolet
+349	Ice blue
+350	Coolant
+351	Terminal green
+352	Pick any color
+353	Mod list density
+354	Comfortable
+355	Compact
+356	Interface sounds
+357	Soft clicks and chimes as you use Quota.
+358	Startup animation
+359	Content tab
+360	Shows the creatures, moons, items and cosmetics in a modpack. The helper mod is only added to a modpack when you turn it on there.
+361	Setup and tour
+362	Go through the first-time setup again, or see the quick introduction.
+363	Run setup
+364	Show the tour
+365	Text size
+366	Small
+367	Default
+368	Large
+369	Larger
+370	Game
+371	Steam folder
+372	Found at {s}
+373	Found in {s}
+374	Not found automatically
+375	Detect automatically
+376	Game folder
+377	Scan again
+378	Installed version
+379	{0}, worked out from the Steam manifest last-updated date. The newest known version is {1}.
+380	{0}, worked out from the Steam beta branch {s}. The newest known version is {1}.
+381	Unknown
+382	Change version in Steam
+383	Verify game files
+384	Start the game
+385	Through Steam is the most reliable. Starting the exe directly needs Steam to be running.
+386	Through Steam
+387	Run the exe
+388	Launch options
+389	Extra arguments for the game, such as -screen-fullscreen {0}
+390	Minimize Quota when the game starts
+391	Controller and Steam Deck
+392	Deck mode
+393	Bigger text and buttons for handheld screens. Auto turns it on when Quota runs on a Steam Deck.
+394	Auto
+395	On
+396	Off
+397	Controller navigation
+398	D-pad or stick to move, A to select, B to go back, LB/RB to switch pages, Start to play, View for the console.
+399	Updates
+400	Quota version
+401	Check for updates
+402	Release notes
+403	Check automatically when Quota starts
+404	Storage
+405	Move downloads or modpacks to another drive if space is tight. Quota asks whether to bring the existing files along.
+406	Free up space
+407	Removes downloads no modpack uses, unfinished downloads, old logs and, if you want, old snapshots.
+408	Find space to free
+409	Snapshots to keep per modpack
+410	Older ones are deleted automatically.
+411	Installed mods and configs
+412	Change
+413	Open
+414	Download cache
+415	Saved archives make reinstalls instant
+416	Empty this folder
+417	Your library of custom and edited mods
+418	Catalog cache
+419	The Thunderstore mod list
+420	Quota logs
+421	Backup
+422	Keep a copy of your modpacks, custom mods and settings, or move them to another computer.
+423	Back up everything
+424	One small file. Mods are downloaded again when you restore.
+425	Save a backup
+426	Restore a backup
+427	Choose a backup file
+428	Thunderstore
+429	Show adult content
+430	Show deprecated mods
+431	Mods their authors no longer support
+432	Publishing
+433	To publish modpacks, add a service account token from your Thunderstore team.
+434	Publishing as {s}. The token is stored encrypted on this computer.
+435	Team
+436	Paste token
+437	Token saved
+438	Forget
+439	Thunderstore account saved
+440	Token removed from this computer
+441	Catalog
+442	{0} mods, updated {s}
+443	Update now
+444	Not loaded yet
+445	API key
+446	From nexusmods.com → Site preferences → API keys
+447	Paste your personal key
+448	Test
+449	Open “Mod manager download” links in Quota
+450	Shared conflict list
+451	A JSON link your group maintains, e.g. [{"a":"Author-ModA","b":"Author-ModB","reason":"…"}]
+452	Your conflict rules
+453	{0} rule
+454	{0} rules
+455	Logging
+456	Quota log detail
+457	Warnings and errors
+458	Errors only
+459	Open the game console when the game starts
+460	A live log inside Quota, instead of BepInEx’s separate console window
+461	Switch to Logs when the game starts
+462	Game versions
+463	Quota uses these release dates to work out your game version and to match mod versions to it. Add new updates as they come out.
+464	Steam branch
+465	Remove
+466	Add version
+467	Save versions
+468	Restore defaults
+469	Help
+470	Report a problem
+471	Saves the logs and details someone needs to help you, in one file.
+472	Quota {0}. Not affiliated with Zeekerss, Thunderstore, Nexus Mods or Valve.
+473	Manage modpacks
+474	Your own or edited mods that aren’t on Thunderstore. Modlists and modpack files mark them as custom, so friends know to add the same file here.
+475	Add folder
+476	Add custom mod
+477	Waiting for files
+478	{0}, modpacks you imported expect these
+479	Missing
+480	Add file
+481	Library
+482	{0} mods on this computer
+483	Edit of {s}
+484	The build is a fingerprint of the exact files. When a modpack lists a custom mod, Quota only treats yours as the same if the build matches, and warns you if it doesn’t.
+485	Details
+486	Don’t update this mod
+487	Allow updates again
+488	Add a note
+489	Edit note
+490	Edit config
+491	Open mod page
+492	Note for {s}
+493	Note
+494	For example: 1.8.0 breaks with TerminalPlus, keep this version
+495	Notes travel with modpack files and backups, so your crew sees them too.
+496	Remove note
+497	Save note
+498	Note saved
+499	Note removed
+500	Keeping {s} at {0}. Update all will skip it.
+501	{s} will update again
+502	Welcome to Quota
+503	Quota installs and manages Lethal Company mods. This quick tour shows where things are. It takes under a minute.
+504	Skip tour
+505	Show me
+506	Find mods
+507	Browse everything on Thunderstore. Quota installs whatever a mod needs automatically and shows you the plan first.
+508	Your mods
+509	Installed shows what’s in the current modpack. An orange arrow means an update is waiting. Toggles switch mods on and off without uninstalling.
+510	When something breaks
+511	The Health check warns you before you play, Troubleshoot explains crashes in plain language, and History lets you undo any change.
+512	Share with your crew
+513	Send a modpack as a file or a code. Friends open it and Quota downloads everything for them.
+514	Each modpack is its own set of mods and settings, like one for your Friday crew and one for solo runs. Switch, create and import them here.
+515	Back
+516	Ready when you are
+517	Play modded starts the game with this modpack. A live console opens down here so you can see mods load.
+518	Finish
+519	What’s inside {s}: creatures, moons, items and cosmetics.
+520	See everything this modpack adds
+521	Turn this on and Quota adds a small helper mod, Quota Content Scanner, to <0>. The next time you’re on the ship, it lists every creature, moon, item and cosmetic the game has loaded, base game and mods alike, with stats and {0}D models from your own game files.
+522	Only for this modpack, and only if you turn it on
+523	Nothing is uploaded, and the helper is left out of anything you share
+524	You can turn it off again here at any time
+525	Turn on for {s}
+526	{s}, scanned {s}.
+527	Bestiary
+528	Search bestiary
+529	Base game and all mods
+530	Only from mods
+531	{0} HP
+532	Outside in daytime
+533	Can’t be killed
+534	Inside
+535	Outside
+536	Back to bestiary
+537	Drag to turn, scroll to zoom
+538	Creature
+539	Added by
+540	Where
+541	Inside the facility
+542	Health
+543	Danger
+544	{0} power
+545	At once
+546	Up to {0}
+547	Stun
+548	Can be stunned
+549	Bestiary entry
+550	Shows up on
+551	Spawn weight {0}
+552	Common
+553	Uncommon
+554	Rare
+555	Search moons
+556	Risk {s}
+557	{0} credits
+558	Back to moons
+559	Moon
+560	Risk
+561	Route
+562	Scrap
+563	{0}–{1} items
+564	Total value
+565	Day cycle
+566	Description
+567	Possible weather
+568	Interiors
+569	Creatures
+570	Outside at night
+571	Scrap you’ll find
+572	Search items
+573	{0}–{1} value
+574	{0} lb
+575	Back to items
+576	Scrap item
+577	Value
+578	Weight
+579	Hands
+580	One hand
+581	Two hands
+582	Metal
+583	Yes
+584	No
+585	Store
+586	Not sold
+587	Battery
+588	Needs charging
+589	Controls
+590	Found on
+591	Search cosmetics
+592	Suit
+593	Quota saves a snapshot of {s} before every install, update, uninstall and import. If something breaks, go back to how it was.
+594	Save snapshot now
+595	Before uninstalling {s}
+596	Before installing {s}
+597	Before updating mods
+598	Before making it match a comparison
+599	Before taking the crew’s changes
+600	Manual snapshot
+601	{0} mods and {1} libraries
+602	configs saved
+603	Since then: {0} removed
+604	Since then: {0} added
+605	Since then: {0} changed
+606	See differences
+607	Restore
+608	Delete snapshot
+609	How {s} differs from this snapshot ({s}).
+610	removed since
+611	Restore this snapshot
+612	Fetching changelogs…
+613	What’s new in {0} updates
+614	What’s new in {s}
+615	Untick anything you don’t want yet. Quota saves a snapshot first, so you can go back from History.
+616	{0} → {1}, {s}
+617	Update selected
+618	Work out what went wrong in your last game, or let Quota find the mod that breaks it.
+619	What went wrong
+620	Find the broken mod
+621	Reading the log…
+622	No game session yet
+623	Start the game with this modpack. After you quit or it crashes, come back here for a plain-language explanation of anything that went wrong.
+624	The game crashed
+625	Unity reported a hard crash. The problems below are the most likely causes, top first.
+626	One mod had problems
+627	{0} mods had problems
+628	In the session {s}. {0} plugins loaded.
+629	In the session {s}. {0} plugins loaded, but loading didn’t finish.
+630	Nothing serious
+631	In the session {s}, {0} plugins loaded without errors that point to a mod.
+632	<0> errors
+633	<0> warnings
+634	errors
+635	warnings
+636	Open log
+637	Bug: something it expected was missing
+638	{s} hit a bug: it used something that didn’t exist yet, {0} times this session. Check for an update. If there isn’t one, export it for editing; the stack trace shows where it breaks.
+639	{s} hit a bug: it used something that didn’t exist yet. Check for an update. If there isn’t one, export it for editing; the stack trace shows where it breaks.
+640	Show log lines
+641	Built for a different version
+642	Try another version
+643	Didn’t start: something it needs is missing
+644	{s} needs {s} to run, and that isn’t installed or is disabled. The mod was skipped entirely.
+645	Multiplayer sync problem
+646	{s} had a networking error. This often means players in the lobby have different mods or versions. Compare modpacks with the host.
+647	Compare with the host
+648	Logged an error
+649	Quota switches off half of your mods.
+650	You start the game and check whether the problem happens.
+651	You tell Quota, and it narrows things down. Repeat until one mod is left.
+652	With {0} mods this takes about <0>. Libraries stay on, a snapshot is saved first, and everything is switched back afterwards.
+653	{0} launches
+654	Mods to search through
+655	untick any you’re sure are fine
+656	Start searching
+657	Round {0}
+658	{0} suspects left, about {1} more launches
+659	Stop and switch everything back
+660	On for this test
+661	Off for this test
+662	Play
+663	Start the game and do whatever made the problem show up.
+664	Did it happen?
+665	Close the game, then answer.
+666	Yes, still broken
+667	No, it works
+668	Found it: {s}
+669	After {0} rounds, this is the mod that causes the problem. All your mods are switched back to how they were.
+670	by {s}, version {0}
+671	What now? Update it if there’s a newer version, try an older one, disable it for now, or export it for editing to get it fixed.
+672	Disable it
+673	Done
+674	Everything is on defaults
+675	No setting in this modpack differs from what its mod ships with.
+676	Compare settings with…
+677	only in {s}
+678	Nothing selected
+679	Ticked values are copied from {s} into {s}. A snapshot is saved first.
+680	Copy selected here
+681	Config presets
+682	No presets yet. Save the settings you like as a preset, like “Hard mode” or “Chill night”, and switch between them or share them.
+683	Import preset
+684	Save current settings…
+685	Looking for space to free…
+686	Modpacks use {0} MB, the download cache {1} MB.
+687	Modpacks use {0} GB, the download cache {1} MB.
+688	Downloads no modpack uses
+689	Old versions and uninstalled mods. Quota downloads them again if you ever need them.
+690	{0} item
+691	{0} items
+692	Unfinished downloads
+693	Left over from interrupted downloads.
+694	Downloads only old snapshots use
+695	Removing them makes restoring those snapshots download the files again.
+696	Free {0} MB
+697	Free {0} KB
+698	Nothing to free
+699	See how <0> differs from another modpack, an exported modlist or a share code, then make it match.
+700	Back to modpacks
+701	Compare with a modpack…
+702	Open modlist file
+703	Use a share code
+704	Pick something to compare
+705	Choose another modpack, open a modlist you exported (JSON, CSV, text or Markdown), an r2modman export or .r2z file, or paste a share code.
+706	This modpack
+707	{0} packages
+708	{0} package
+709	Compared with
+710	missing
+711	extra
+712	versions
+713	on/off
+714	identical
+715	Identical
+716	{s} was made for game {0}, this modpack for {1}.
+717	One difference is in mods everyone needs
+718	{0} differences are in mods everyone needs
+719	Until these match, you probably can’t play together. Differences in host-only and client-side mods are fine.
+720	Nothing here should stop you playing together
+721	None of the differences are in mods marked as needed by everyone. Mods that aren’t labelled can still matter.
+722	Missing here
+723	Only in this modpack
+724	Different version
+725	Enabled differently
+726	{0}, in {s} but not here
+727	{0}, here but not in {s}
+728	{0}, installed in both at different versions
+729	{0}, installed in both, enabled in only one
+730	Install {0}
+731	Install latest
+732	Update {0} → {1}
+733	Downgrade {0} → {1}
+734	Not on this computer
+735	Different build
+736	Not on Thunderstore
+737	{0} change selected
+738	{0} changes selected
+739	Libraries are only removed if you tick them.
+740	Untick all
+741	Tick all
+742	Copy differences
+743	Differences copied
+744	Make {s} match
+745	Update {s}?
+746	Apply changes
+747	Applying changes…
+748	{s} updated
+749	Export the {s} modlist
+750	Lists every mod with its name, author, version, latest version, enabled state, source and link.
+751	Markdown table
+752	Readable on Discord, GitHub and in most notes apps.
+753	Spreadsheet (CSV)
+754	Opens in Excel or Google Sheets, with every column.
+755	Plain text
+756	A simple aligned list for pasting anywhere.
+757	Complete data. Best for comparing later.
+758	Copy to clipboard
+759	Save file
+760	Modlist copied
+761	Game running
+762	Running now
+763	{0} packages will be downloaded from Thunderstore, made for game {1}, with {2} config files.
+764	{0} packages will be downloaded from Thunderstore.
+765	Any game version
+766	Paste the link your crew shared. Quota sets up the modpack, then checks it now and then. When the host changes something, you see what changed and update with one click.
+767	Link
+768	A Thunderstore modpack
+769	The page link, or its name like Team-Modpack. Updates arrive when the host publishes a new version.
+770	A modpack file online
+771	A link to a .quotapack, .r2z or modlist file. Dropbox, Google Drive and GitHub links work. Updates arrive when the file changes.
+772	Look it up
+773	Looking up the modpack…
+774	Follow {s}?
+775	From <0>. {0} mods, version {1}, with the host’s settings for {2} mods. {3} of them every player needs.
+776	From <0>. {0} mods, version {1}, with the host’s settings for {2} mods.
+777	From <0>. {0} mods, version {1}.
+778	Follow and download {0}
+779	Setting up the modpack…
+780	Following {s}. Quota will let you know when it changes.
+781	A modpack you follow has changed. Review it under Modpacks.
+782	{0} modpacks you follow have changed. Review them under Modpacks.
+783	Following <0> by {s}, checked {s}
+784	Following <0>, checked {s}
+785	<0> from {s}
+786	{0} change
+787	{0} changes
+788	{0} changes and {1} settings file
+789	{0} changes and {1} settings files
+790	{0} change and {1} settings file
+791	New settings
+792	Review
+793	Check now
+794	Checking for changes…
+795	Already up to date with the crew
+796	Checking the crew’s modpack…
+797	What changed in {s}
+798	The host changed the modpack since you last updated <0>. Untick anything you want to keep as it is.
+799	One change is in mods everyone needs
+800	{0} changes are in mods everyone needs
+801	Take these, or you may not be able to join the crew’s lobby.
+802	No mod changes, only settings.
+803	Also take the host’s settings ({0} file). Your other settings files stay as they are.
+804	Also take the host’s settings ({0} files). Your other settings files stay as they are.
+805	Quota saves a snapshot first, so you can undo this under History.
+806	Not now
+807	Update my modpack
+808	Updating your modpack…
+809	{s} matches the crew again
+810	Stop following {s}?
+811	Your modpack stays as it is. Quota just stops checking for the crew’s changes.
+812	On Thunderstore as <0> {0}
+813	Link copied. Friends can paste it into Follow a modpack.
+814	Getting the modpack ready…
+815	Publish {s} to Thunderstore
+816	Publish a new version of {s}
+817	Thunderstore gets a package that lists this modpack’s {0} mods. Anyone can install it from Quota, r2modman or the Thunderstore Mod Manager, and your crew can follow it to get your changes.
+818	Thunderstore team
+819	The team the package is published under. Create one on thunderstore.io if you don’t have one.
+820	Service account token
+821	Saved. Paste a new one to replace it
+822	In your team’s settings on thunderstore.io, add a service account and paste its token here. Quota keeps it encrypted on this computer. <0>
+823	Quota keeps it encrypted on this computer. <0>
+824	Open team settings
+825	Package name
+826	Letters, numbers and underscores. It becomes part of the link.
+827	Raise it each time you publish.
+828	Last published {0}.
+829	Description <0>
+830	Website, optional
+831	Categories
+832	Include this modpack’s settings, so everyone plays with the same config
+833	Your cover image becomes the package icon.
+834	There’s no cover image, so the package gets the Quota logo as its icon. Add a cover under Edit details to use your own.
+835	Left out: one mod
+836	Left out: {0} mods
+837	Thunderstore packages can only list enabled Thunderstore mods.
+838	Published packages are public. You can upload new versions, but a version can’t be removed once it’s out.
+839	Publish {0}
+840	Enter your Thunderstore team.
+841	Paste a service account token for the team.
+842	The package name can only use letters, numbers and underscores.
+843	The version must look like 1.0.0.
+844	Add a short description.
+845	Publishing to Thunderstore…
+846	Published
+847	Copy link
+848	Link copied
+849	Share this link. Friends paste it into <0> and get your future changes automatically.
+850	Quota puts the logs and details a helper needs into one zip file. Post it in your crew’s Discord, send it to a mod author, or attach it to an issue on GitHub.
+851	What happened?
+852	What you did, what you expected, and what happened instead. For example: the game freezes when we land on a modded moon, every time.
+853	What to include
+854	Summary
+855	Quota and game versions, your system, and what you wrote
+856	Crash explanation
+857	{0} problems Quota spotted in the last session
+858	What Quota found in the last session
+859	Modlist
+860	{0} mods and libraries with versions
+861	Game log (BepInEx)
+862	Unity log (Player.log)
+863	Quota’s own log
+864	Not found yet
+865	Quota settings
+866	Tokens and keys are left out
+867	Mod settings (config files)
+868	{0} files. Can be large; only needed if a helper asks
+869	None yet
+870	Your user folder is replaced with ~ in every file, and keys and tokens are left out. Logs can still mention your Steam name, so have a look before posting somewhere public.
+871	Save report
+872	Report saved
+873	<0> is ready, and its folder is open.
+874	If the problem is with Quota itself, open an issue on GitHub and attach the file. For a mod, the mod’s page usually links to where its author takes reports.
+875	Open GitHub issues
+876	One file with all {0} modpacks, their settings and covers, your custom mods, settings presets and Quota’s own settings. Mods are downloaded again when you restore, which keeps the file small.
+877	Your Nexus key and Thunderstore token aren’t included. Keep the file somewhere safe, like a USB stick or cloud folder.
+878	Save backup
+879	Backing up…
+880	Backup saved ({0} KB)
+881	Backup saved ({0} MB)
+882	Made {s} with Quota {0}. Choose what to bring back.
+883	Already here, {0} packages
+884	Modpacks you already have are added as copies, so nothing gets overwritten.
+885	Quota settings (theme, sounds and so on)
+886	{0} custom mod
+887	{0} custom mods
+888	{0} settings preset
+889	{0} settings presets
+890	Restoring…
+891	Restoring {s}
+892	Restored {0} modpacks
+893	Restored {0} modpack
+894	Set up Quota
+895	Quota setup
+896	Your game
+897	Look and feel
+898	Comfort
+899	Your modpacks
+900	Everything here can be changed later in Settings.
+901	Let’s get you set up. It takes about a minute, and you can skip any step.
+902	Skip setup
+903	Get started
+904	Skip this step
+905	Quota starts Lethal Company through Steam and keeps mods in their own folders, so your game files stay untouched.
+906	Found Lethal Company
+907	Use another folder
+908	Couldn’t find Lethal Company
+909	If it’s installed, show Quota the folder. It’s usually in Steam, under steamapps, common, Lethal Company.
+910	Choose the game folder
+911	Steam:
+912	One Steam setting is needed for mods under Proton
+913	Quota can add the launch option for you. Steam has to be closed while it does.
+914	Add it
+915	Pick a theme and a highlight color. You see the change straight away.
+916	Modpacks and downloads can grow to a few gigabytes. If your main drive is small, put them somewhere else.
+917	Installed mods and their settings
+918	Saved mod files, so reinstalling is instant
+919	Mods you add or edit yourself
+920	A few things people like to set right away.
+921	Steam Deck mode
+922	Bigger text and buttons for handheld screens.
+923	Bigger text and buttons for handheld screens. This looks like a Steam Deck, so Auto turns it on.
+924	Move around Quota with a gamepad.
+925	Browse the creatures, moons, items and cosmetics in a modpack. Turned on per modpack when you want it.
+926	Keep Quota up to date
+927	Check for a new version when Quota starts.
+928	Bring over what you already have, or start fresh.
+929	From r2modman or the Thunderstore Mod Manager
+930	{0} mods, {s}, used {s}
+931	No r2modman or Thunderstore Mod Manager modpacks on this computer.
+932	Quota downloads the same mod versions and copies the settings. Your r2modman files aren’t changed.
+933	From a Quota backup
+934	Moving from another computer?
+935	Pick the .quotabackup file you saved there.
+936	Choose backup
+937	Choose another
+938	Restored with your settings, custom mods and presets when you finish.
+939	Starting fresh
+940	Get the Default modpack ready
+941	Installs BepInEx, the loader every mod needs.
+942	All set
+943	When you finish, Quota will:
+944	Everything is ready. Find mods under Browse, or follow a modpack your crew shared.
+945	Bring over {0} modpack from r2modman
+946	Bring over {0} modpacks from r2modman
+947	Restore {0} modpacks from your backup
+948	Install BepInEx into Default
+949	You can run this setup again from Settings.
+950	Show me around with a short tour
+951	Bringing over your modpacks…
+952	Brought over {s}
+953	Restoring your backup…
+954	just now
+955	{0} min ago
+956	{0} h ago
+957	{0} days ago
+958	{0} months ago
+959	{0} years ago
+960	today
+961	{0}d
+962	{0}mo
+963	{0}y
+964	{0}k
+965	{0}M
+966	{0} KB
+967	{0} MB
+968	{0} GB
+969	Lethal Company found
+970	Install BepInEx
+971	Quota couldn’t find Lethal Company. You can choose the game folder in Settings.
+972	Install the BepInEx loader into your first modpack anyway?
+973	Version <0> in <1>.
+974	Your first modpack, <0>, is ready. Mods need the BepInEx loader, so install it now?
+975	History and rollback
+976	Compare with another list
+977	OK
+978	{0} mods have no release since {1} came out: {s}. Most still work — check them if something breaks.
+979	Plugin "{s}" failed to load — missing: {s} (from last game session)
+980	{s} expects code that doesn’t exist in your game or in one of its libraries ({s}). It was most likely made for another game version, or a library it relies on changed. Updating usually fixes it. If your game is on an older version, try an older release of the mod.
+981	{0} B
+982	Modpack
+983	custom mod
+984	from Nexus Mods
+985	installed from a file

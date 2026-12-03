@@ -419,6 +419,145 @@ const log = { info() {}, warn() {}, error() {}, debug() {} };
     }
   });
 
+  console.log('Who needs it');
+  await t('classifies mods as everyone, host, client or unknown', () => {
+    const sides = require('../src/main/sides');
+    assert.strictEqual(sides.classify({ categories: ['Client-side'] }).side, 'client');
+    assert.strictEqual(sides.classify({ categories: ['Server-side'] }).side, 'host');
+    assert.strictEqual(sides.classify({ categories: ['Moons'] }).side, 'everyone');
+    assert.strictEqual(sides.classify({ categories: ['Client-side'], deps: ['Evaisa-LethalLib-0.16.1'] }).side, 'everyone');
+    assert.strictEqual(sides.classify({ categories: ['All Clients'] }).side, 'everyone');
+    assert.strictEqual(sides.classify({ categories: ['Misc'] }).side, 'unknown');
+  });
+  await t('compare counts differences that would block playing together', () => {
+    const modlist = require('../src/main/modlist');
+    const sides = require('../src/main/sides');
+    sides.registerEveryoneLibs(demo.EVERYONE_LIBS);
+    const d = modlist.diff(profiles.read('Crew'), { label: 'Host', mods: [{ id: 'BepInEx-BepInExPack', version: '5.4.2100', enabled: true }, { id: 'Moonbase-ExtraMoons', version: '5.2.0', enabled: true }] }, cat);
+    const add = d.changes.find(c => c.id === 'Moonbase-ExtraMoons');
+    assert.ok(add && add.side === 'everyone');
+    assert.ok(d.blocking >= 1);
+  });
+
+  console.log('Notes and pins');
+  await t('pinned mods are skipped by updates and keep their pin and note through reinstalls and packs', async () => {
+    const { pickVersion } = require('../src/main/thunderstore');
+    const p0 = profiles.read('Crew');
+    const old = p0.mods.find(m => cat.get(m.full_name) && cat.get(m.full_name).versions.length > 1);
+    await profiles.installExact('Crew', [{ full_name: old.full_name, version: cat.get(old.full_name).versions[1].v }]);
+    profiles.setModMeta('Crew', old.full_name, { pinned: true, note: 'keep this one' });
+    assert.ok(!profiles.outdated(profiles.read('Crew'), null, pickVersion)[old.full_name]);
+    assert.ok(profiles.outdated(profiles.read('Crew'), null, pickVersion, { includePinned: true })[old.full_name]);
+    await profiles.installExact('Crew', [{ full_name: old.full_name, version: cat.get(old.full_name).versions[1].v }]);
+    const m = profiles.read('Crew').mods.find(x => x.full_name === old.full_name);
+    assert.strictEqual(m.note, 'keep this one'); assert.strictEqual(m.pinned, true);
+    const pack = profiles.readPack(profiles.buildQuotaPack('Crew', 't'), 'x.quotapack');
+    const res = await profiles.importPack(pack, 'Crew pinned copy');
+    const c = res.profile.mods.find(x => x.full_name === old.full_name);
+    assert.strictEqual(c.pinned, true); assert.strictEqual(c.note, 'keep this one');
+    profiles.setModMeta('Crew', old.full_name, { pinned: false, note: '' });
+    assert.ok(!profiles.read('Crew').mods.find(x => x.full_name === old.full_name).pinned);
+  });
+
+  console.log('Report, backup, r2modman, publish, follow');
+  await t('problem report hides the home folder and secrets', () => {
+    const report = require('../src/main/report');
+    assert.strictEqual(report.redact(`log at ${os.homedir()}${path.sep}x.log`), `log at ~${path.sep}x.log`);
+    const s = report.cleanSettings({ thunderstoreToken: 'enc:abc', nexusApiKey: 'k', theme: 'dark' });
+    assert.strictEqual(s.theme, 'dark'); assert.ok(!JSON.stringify(s).includes('abc')); assert.ok(!JSON.stringify(s).includes('"k"'));
+    const bep = path.join(profiles.dir('Crew'), 'BepInEx', 'LogOutput.log');
+    fs.writeFileSync(bep, `[Error  : X] failed in ${os.homedir()}/secret\n`);
+    const ctx = { problem: 'it broke', profile: profiles.read('Crew'), profileDir: profiles.dir('Crew'), modlistMd: '# list', appLog: null, playerLog: null, analysis: null, settings: { nexusApiKey: 'zzz' }, info: { version: '1' }, detect: {} };
+    const parts = report.parts(ctx);
+    assert.ok(parts.find(p => p.id === 'bepinex').available);
+    const zip = new AdmZip(report.build(ctx, parts.filter(p => p.on && p.available).map(p => p.id)));
+    assert.ok(zip.getEntry('README.txt').getData().toString().includes('it broke'));
+    const lg = zip.getEntry('logs/BepInEx-LogOutput.log').getData().toString();
+    assert.ok(!lg.includes(os.homedir()) && lg.includes('~/secret'));
+    assert.ok(!zip.getEntry('quota-settings.json').getData().toString().includes('zzz'));
+  });
+  await t('backup round-trips modpacks, custom mods and settings', async () => {
+    const backup = require('../src/main/backup');
+    const presetsDir = path.join(tmp, 'presets'); fs.mkdirSync(presetsDir, { recursive: true }); fs.writeFileSync(path.join(presetsDir, 'p.json'), '{}');
+    const buf = backup.create({ profiles, settings: { theme: 'rust', gamePath: 'C:/x', thunderstoreToken: 'enc:x', activeProfile: 'Crew' }, customDir: customLib.root(), presetsDir, appVersion: '1.3.0' });
+    const prev = backup.preview(buf, profiles);
+    assert.ok(prev.packs.some(p => p.name === 'Crew' && p.exists));
+    const zip = new AdmZip(buf);
+    const meta = JSON.parse(zip.getEntry('quota-backup.json').getData());
+    assert.strictEqual(meta.settings.theme, 'rust'); assert.ok(!('gamePath' in meta.settings)); assert.ok(!('thunderstoreToken' in meta.settings));
+    let applied = null;
+    const presets2 = path.join(tmp, 'presets2');
+    const out = await backup.restore(buf, { packs: ['Crew'], settings: true, custom: true, presets: true }, { profiles, customDir: customLib.root(), presetsDir: presets2, applySettings: s => { applied = s; } });
+    assert.strictEqual(out.packs.length, 1); assert.notStrictEqual(out.packs[0], 'Crew');
+    assert.strictEqual(applied.theme, 'rust'); assert.ok(fs.existsSync(path.join(presets2, 'p.json')));
+  });
+  await t('finds r2modman modpacks and imports them', async () => {
+    const r2 = require('../src/main/r2import');
+    const dir = path.join(tmp, 'r2', 'My Pack'); fs.mkdirSync(path.join(dir, 'BepInEx', 'config'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'mods.yml'), '- manifestVersion: 1\n  name: BepInEx-BepInExPack\n  enabled: true\n  versionNumber:\n    major: 5\n    minor: 4\n    patch: 2100\n- name: Sparrow-BiggerCrew\n  enabled: false\n  versionNumber:\n    major: 3\n    minor: 0\n    patch: 2\n');
+    fs.writeFileSync(path.join(dir, 'BepInEx', 'config', 'Sparrow.BiggerCrew.cfg'), '[General]\nMax = 9\n');
+    process.env.QUOTA_R2_DIR = path.join(tmp, 'r2');
+    const found = r2.find();
+    assert.strictEqual(found[0].name, 'My Pack'); assert.strictEqual(found[0].mods, 2);
+    const p = await profiles.importR2z(r2.toR2z(dir), 'From r2');
+    assert.strictEqual(p.mods.find(m => m.full_name === 'Sparrow-BiggerCrew').version, '3.0.2');
+    assert.strictEqual(p.mods.find(m => m.full_name === 'Sparrow-BiggerCrew').enabled, false);
+    assert.ok(fs.readFileSync(path.join(profiles.dir('From r2'), 'BepInEx', 'config', 'Sparrow.BiggerCrew.cfg'), 'utf8').includes('Max = 9'));
+    delete process.env.QUOTA_R2_DIR;
+  });
+  await t('Thunderstore package lists enabled Thunderstore mods and leaves out the rest', () => {
+    const ts = require('../src/main/tspublish');
+    const p = profiles.read('Crew');
+    const icon = Buffer.from('png');
+    const b = ts.buildPackage({ profile: p, profileDir: profiles.dir('Crew'), catalog: cat, name: 'Crew_Pack', version: '1.0.0', description: 'Our pack', icon, includeConfigs: true, appVersion: 't' });
+    const zip = new AdmZip(b.buf);
+    const man = JSON.parse(zip.getEntry('manifest.json').getData());
+    assert.strictEqual(man.name, 'Crew_Pack'); assert.ok(man.dependencies[0].startsWith('BepInEx-BepInExPack-'));
+    assert.ok(man.dependencies.every(d => /^[^-]+-.+-\d+\.\d+\.\d+$/.test(d)));
+    assert.ok(!man.dependencies.some(d => d.startsWith('Quota-ContentScanner')));
+    assert.ok(zip.getEntry('icon.png') && zip.getEntry('README.md'));
+    assert.ok(zip.getEntries().some(e => e.entryName.startsWith('config/')));
+    assert.throws(() => ts.buildPackage({ profile: p, profileDir: '', catalog: cat, name: 'bad name', version: '1.0.0', description: 'x', icon }), /letters, numbers/);
+    assert.strictEqual(ts.toPackageName('Friday Night-Crew!'), 'Friday_Night_Crew');
+    assert.strictEqual(ts.bump('1.2.9'), '1.2.10');
+  });
+  await t('reads follow links and checks a followed Thunderstore modpack', async () => {
+    const follow = require('../src/main/follow');
+    assert.deepStrictEqual(follow.parseSource('https://thunderstore.io/c/lethal-company/p/Shipmates/Moon_Crawl_Crew/'), { kind: 'thunderstore', id: 'Shipmates-Moon_Crawl_Crew' });
+    assert.deepStrictEqual(follow.parseSource('Shipmates-Moon_Crawl_Crew-1.4.0'), { kind: 'thunderstore', id: 'Shipmates-Moon_Crawl_Crew' });
+    assert.strictEqual(follow.parseSource('https://www.dropbox.com/s/abc/pack.quotapack?dl=0').url, 'https://www.dropbox.com/s/abc/pack.quotapack?dl=1');
+    assert.strictEqual(follow.parseSource('https://github.com/me/packs/blob/main/crew.json').url, 'https://raw.githubusercontent.com/me/packs/main/crew.json');
+    assert.throws(() => follow.parseSource('hello there'));
+    const ref = await follow.fetchSource({ kind: 'thunderstore', id: 'Shipmates-Moon_Crawl_Crew' }, { catalog: cat, profiles, getBuffer: demo.followBuffer });
+    assert.strictEqual(ref.version, '1.4.0'); assert.ok(ref.mods.some(m => m.id === 'Jester-LateJoin'));
+    assert.ok(ref.configs.some(c => c.path === 'BepInEx/config/Sparrow.BiggerCrew.cfg'));
+    const urlRef = await follow.fetchSource({ kind: 'url', url: 'https://example.com/crew.quotapack' }, { catalog: cat, profiles, getBuffer: demo.followBuffer });
+    assert.strictEqual(urlRef.mods.length, 6); assert.strictEqual(urlRef.version.length, 16);
+    assert.deepStrictEqual(follow.changedConfigs(ref.configs, () => null).length, ref.configs.length);
+  });
+
+  console.log('Translations');
+  await t('every language covers every string with the same placeholders', async () => {
+    const dir = path.join(__dirname, '..', 'scripts', 'i18n');
+    const keys = [...new Set(fs.readFileSync(path.join(dir, 'keys.txt'), 'utf8').split(/\r?\n/).map(x => x.trimEnd()).filter(Boolean))];
+    const holders = x => (x.match(/\{s\}|\{\d+\}|<\d+>/g) || []).sort().join(' ');
+    for (const lang of ['de', 'fr', 'es', 'pt-BR', 'pl', 'ru']) {
+      const dict = (await import(path.join(__dirname, '..', 'src', 'renderer', 'locales', lang + '.js'))).default;
+      for (const k of keys) { assert.ok(dict[k], `${lang} is missing “${k}”`); assert.strictEqual(holders(dict[k]), holders(k), `${lang}: ${k}`); }
+    }
+  });
+  await t('translator handles numbers, names inside sentences and nested phrases', async () => {
+    const i18n = await import(path.join(__dirname, '..', 'src', 'renderer', 'i18n.js'));
+    i18n.useDictionary({ '{0} mods': '{0} Mods', 'Share {s}': '{s} teilen', 'Edited {s}': 'Bearbeitet {s}', '{0} min ago': 'vor {0} Min.', 'Game {0}': 'Spiel {0}', 'Export as .r2z (r2modman)': 'Als .r2z exportieren (r2modman)', '{s} needs {s} to run.': '{s} braucht {s}.' });
+    assert.strictEqual(i18n.tr('12 mods'), '12 Mods');
+    assert.strictEqual(i18n.tr('Share Friday Night Crew'), 'Friday Night Crew teilen');
+    assert.strictEqual(i18n.tr('Edited 5 min ago'), 'Bearbeitet vor 5 Min.');
+    assert.strictEqual(i18n.tr('Game v73'), 'Spiel v73');
+    assert.strictEqual(i18n.tr('Export as .r2z (r2modman)'), 'Als .r2z exportieren (r2modman)');
+    assert.strictEqual(i18n.tr('OldRadio needs AudioCore to run.'), 'OldRadio braucht AudioCore.');
+    assert.strictEqual(i18n.tr('Something unknown'), null);
+  });
+
   console.log('Config files');
   await t('parse + write BepInEx cfg', () => {
     const text = fs.readFileSync(path.join(profiles.dir('Crew'), 'BepInEx/config/BepInEx.cfg'), 'utf8');

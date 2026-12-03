@@ -15,7 +15,8 @@ const DEFAULTS = {
   autoCheckUpdates: true, closeOnLaunch: false,
   compatRulesUrl: '', compatRules: [],
   gameVersions: null, // user overrides of the version table
-  firstRun: true,
+  firstRun: true, setupDone: false, language: 'auto',
+  thunderstoreToken: '', thunderstoreTeam: '',
 };
 
 class Settings {

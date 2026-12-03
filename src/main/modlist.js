@@ -5,6 +5,7 @@
 const path = require('path');
 const YAML = require('yaml');
 const { cmpVer } = require('./thunderstore');
+const sides = require('./sides');
 
 const split = full => { const [owner, ...rest] = full.split('-'); return { author: owner, name: rest.join('-') }; };
 
@@ -20,6 +21,7 @@ function build(profile, catalog) {
       categories: pkg ? pkg.categories.join(', ') : '',
       link: pkg ? pkg.url : (m.nexus ? m.nexus.url : ''),
       description: (pkg && pkg.versions[0].desc) || m.description || '',
+      needs: sides.LABEL[sides.forMod(m, catalog).side], note: m.note || '', pinned: !!m.pinned,
       ...(m.source === 'custom' ? { hash: m.hash || '', basedOn: m.basedOn ? `${m.basedOn.id} ${m.basedOn.version}` : '' } : {}),
     };
   }).concat((profile.pendingCustom || []).map(c => ({ id: c.id, name: split(c.id).name.replace(/_/g, ' '), author: split(c.id).author, version: c.version, latest: '', enabled: c.enabled !== false, type: 'mod', source: 'custom', categories: '', link: '', description: 'Custom mod not added to this computer yet', hash: c.hash || '', basedOn: c.basedOn ? `${c.basedOn.id} ${c.basedOn.version}` : '' }))).sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'mod' ? -1 : 1));
@@ -34,13 +36,13 @@ function serialize(rows, meta, format) {
     case 'json':
       return JSON.stringify({ format: 'quota-modlist', version: 1, ...meta, mods: rows }, null, 2);
     case 'csv': {
-      const cols = ['name', 'author', 'version', 'latest', 'enabled', 'type', 'source', 'categories', 'id', 'link', 'basedOn', 'hash', 'description'];
+      const cols = ['name', 'author', 'version', 'latest', 'enabled', 'type', 'needs', 'pinned', 'note', 'source', 'categories', 'id', 'link', 'basedOn', 'hash', 'description'];
       return '﻿' + [cols.join(','), ...rows.map(r => cols.map(c => csvCell(r[c])).join(','))].join('\r\n');
     }
     case 'md': {
       const mods = rows.filter(r => r.type === 'mod'), libs = rows.filter(r => r.type === 'library');
-      const table = list => ['| Mod | Author | Version | Enabled | Link |', '|---|---|---|---|---|',
-        ...list.map(r => `| ${mdCell(r.name)}${r.source === 'custom' ? ' *(custom)*' : ''} | ${mdCell(r.author)} | ${r.version}${r.latest && r.latest !== r.version ? ` (latest ${r.latest})` : ''} | ${r.enabled ? 'yes' : 'no'} | ${r.link ? `[page](${r.link})` : ''} |`)].join('\n');
+      const table = list => ['| Mod | Author | Version | Enabled | Who needs it | Link |', '|---|---|---|---|---|---|',
+        ...list.map(r => `| ${mdCell(r.name)}${r.source === 'custom' ? ' *(custom)*' : ''}${r.note ? `<br>*${mdCell(r.note)}*` : ''} | ${mdCell(r.author)} | ${r.version}${r.pinned ? ' (pinned)' : r.latest && r.latest !== r.version ? ` (latest ${r.latest})` : ''} | ${r.enabled ? 'yes' : 'no'} | ${r.needs || ''} | ${r.link ? `[page](${r.link})` : ''} |`)].join('\n');
       const cust = rows.filter(r => r.source === 'custom');
       return `# ${meta.profile}\n\n${meta.targetVersion ? `Game version: ${meta.targetVersion}  \n` : ''}${mods.length} mods, ${libs.length} libraries. Exported ${new Date(meta.exportedAt).toISOString().slice(0, 10)} with Quota ${meta.appVersion}.\n\n## Mods\n\n${table(mods)}\n${libs.length ? `\n## Libraries\n\n${table(libs)}\n` : ''}${cust.length ? `\n## Custom mods\n\nThese aren't on Thunderstore. Get the files from whoever shared this modpack and add them in Quota under **Custom mods**.\n\n${cust.map(r => `- ${mdCell(r.name)} ${r.version}${r.basedOn ? `, based on ${r.basedOn}` : ''}${r.hash ? ` (sha256 ${r.hash.slice(0, 12)})` : ''}`).join('\n')}\n` : ''}`;
     }
@@ -126,7 +128,7 @@ function diff(profile, reference, catalog, custom) {
   const here = new Map(profile.mods.filter(m => m.source !== 'tool').map(m => [m.full_name, m]));
   const there = new Map(reference.mods.filter(m => m.source !== 'tool' && m.id !== 'Quota-ContentScanner').map(m => [m.id, m]));
   const changes = [];
-  const meta = id => { const pkg = catalog.get(id); return { icon: pkg ? pkg.versions[0].icon : (here.get(id) || {}).icon || '', known: !!pkg }; };
+  const meta = id => { const pkg = catalog.get(id); const h = here.get(id); return { icon: pkg ? pkg.versions[0].icon : (h || {}).icon || '', known: !!pkg, side: sides.forMod(h || { full_name: id }, catalog).side }; };
   for (const [id, r] of there) {
     const h = here.get(id);
     if (!h) {
@@ -142,7 +144,9 @@ function diff(profile, reference, catalog, custom) {
   const order = { add: 0, remove: 1, version: 2, state: 3 };
   changes.sort((a, b) => order[a.kind] - order[b.kind] || a.library - b.library || a.id.localeCompare(b.id));
   const same = [...there.keys()].filter(id => here.has(id) && !changes.some(c => c.id === id)).length;
-  return { label: reference.label, targetVersion: reference.targetVersion, changes, same, hereCount: here.size, thereCount: there.size };
+  // Differences in mods everyone needs are the ones that stop you joining a lobby
+  const blocking = changes.filter(c => c.side === 'everyone').length;
+  return { label: reference.label, targetVersion: reference.targetVersion, changes, same, hereCount: here.size, thereCount: there.size, blocking };
 }
 
 module.exports = { build, serialize, parse, diff, parseCsv };

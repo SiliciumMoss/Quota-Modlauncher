@@ -21,8 +21,15 @@ const { Bisect } = require('./bisect');
 const configtools = require('./configtools');
 const cleanup = require('./cleanup');
 const updater = require('./updater');
+const sides = require('./sides');
+const report = require('./report');
+const backup = require('./backup');
+const r2import = require('./r2import');
+const tspublish = require('./tspublish');
+const follow = require('./follow');
 
 const DEMO = process.env.QUOTA_DEMO === '1' ? require('./demo') : null;
+if (DEMO && DEMO.EVERYONE_LIBS) sides.registerEveryoneLibs(DEMO.EVERYONE_LIBS);
 if (process.env.QUOTA_USERDATA) app.setPath('userData', process.env.QUOTA_USERDATA);
 
 // ---- single instance + nxm:// protocol ----
@@ -145,7 +152,7 @@ h('win:min', () => win.minimize());
 h('win:max', () => (win.isMaximized() ? win.unmaximize() : win.maximize()));
 h('win:close', () => win.close());
 
-h('app:info', () => ({ version: app.getVersion(), demo: !!DEMO, platform: process.platform, electron: process.versions.electron, deck: process.env.QUOTA_FAKE_DECK === '1' || steam.isSteamDeck(), repo: updater.REPO }));
+h('app:info', () => ({ version: app.getVersion(), demo: !!DEMO, platform: process.platform, electron: process.versions.electron, deck: process.env.QUOTA_FAKE_DECK === '1' || steam.isSteamDeck(), repo: updater.REPO, i18nCollect: process.env.QUOTA_I18N_COLLECT === '1', locale: app.getLocale() }));
 h('app:openPath', p => shell.openPath(p));
 h('app:openExternal', u => { if (/^https?:\/\//.test(u)) shell.openExternal(u); });
 h('app:pickFolder', async title => {
@@ -154,8 +161,22 @@ h('app:pickFolder', async title => {
 });
 
 // settings & folders
-h('settings:get', () => settings.all());
-h('settings:set', patch => settings.set(patch));
+// Secrets stay in the main process; the window only learns whether one is set.
+const SECRET = ['thunderstoreToken'];
+const publicSettings = all => { const o = { ...all }; for (const k of SECRET) { o[k + 'Set'] = !!o[k]; delete o[k]; } return o; };
+const { safeStorage } = require('electron');
+function setSecret(key, value) {
+  if (!value) return settings.set({ [key]: '' });
+  const enc = safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(value).toString('base64') : 'raw:' + value;
+  return settings.set({ [key]: enc });
+}
+function getSecret(key) {
+  const v = settings.get(key) || '';
+  if (v.startsWith('enc:')) { try { return safeStorage.decryptString(Buffer.from(v.slice(4), 'base64')); } catch { return ''; } }
+  return v.replace(/^raw:/, '');
+}
+h('settings:get', () => publicSettings(settings.all()));
+h('settings:set', patch => { const p = { ...patch }; for (const k of SECRET) delete p[k]; return publicSettings(settings.set(p)); });
 h('folders:stats', () => {
   const d = dirs();
   return { custom: { path: d.custom, ...dirSize(d.custom) }, cache: { path: d.cache, ...dirSize(d.cache) }, downloads: { path: d.downloads, ...dirSize(d.downloads) }, profiles: { path: d.profiles, ...dirSize(d.profiles) }, logs: { path: d.logs, ...dirSize(d.logs) } };
@@ -182,7 +203,7 @@ h('catalog:search', opts => {
   return catalog.search({ ...opts, nsfw: settings.get('showNsfw'), deprecated: opts.deprecated ?? settings.get('showDeprecated'), lockWindow: lockFor(p) });
 });
 h('catalog:categories', () => catalog.categories());
-h('catalog:details', full => catalog.details(full, lockFor(activeProfile())));
+h('catalog:details', full => { const d = catalog.details(full, lockFor(activeProfile())); if (!d) return d; const c = sides.forMod({ full_name: full }, catalog); return { ...d, side: c.side, sideWhy: c.why }; });
 h('catalog:readme', (full, v) => catalog.readme(full, v));
 h('catalog:changelog', (full, v) => catalog.changelog(full, v));
 
@@ -192,9 +213,11 @@ h('profiles:active', () => {
   const p = activeProfile();
   const lw = lockFor(p);
   const outdated = profiles.outdated(p, lw, pickVersion);
+  const pinnedOut = profiles.outdated(p, lw, pickVersion, { includePinned: true });
+  const sideOf = m => { const c = sides.forMod(m, catalog); return { side: c.side, sideWhy: c.why }; };
   const enriched = p.mods.map(m => {
     const pkg = catalog.get(m.full_name);
-    return { ...m, files: undefined, fileCount: (m.files || []).length, latest: pkg ? pkg.versions[0].v : null, update: outdated[m.full_name] || null, deprecated: pkg ? pkg.deprecated : false, categories: pkg ? pkg.categories : [], url: pkg ? pkg.url : (m.nexus ? m.nexus.url : null), icon: m.icon || (pkg && pkg.versions[0].icon) || '' };
+    return { ...m, files: undefined, fileCount: (m.files || []).length, latest: pkg ? pkg.versions[0].v : null, update: outdated[m.full_name] || null, deprecated: pkg ? pkg.deprecated : false, categories: pkg ? pkg.categories : [], url: pkg ? pkg.url : (m.nexus ? m.nexus.url : null), icon: m.icon || (pkg && pkg.versions[0].icon) || '', ...sideOf(m), pinnedUpdate: m.pinned ? (pinnedOut[m.full_name] || null) : null };
   });
   return { ...p, mods: enriched, dir: profiles.dir(p.name), lockWindow: lw };
 });
@@ -356,9 +379,8 @@ h('modlist:fromCode', async code => {
   return modlist.parse(buf, 'shared.r2z', profiles);
 });
 h('modlist:diff', reference => modlist.diff(activeProfile(), reference, catalog, customLib));
-h('modlist:apply', async changes => {
-  snap('Before making it match a comparison');
-  const name = activeProfile().name;
+h('modlist:apply', async changes => { snap('Before making it match a comparison'); return applyChanges(activeProfile().name, changes); });
+async function applyChanges(name, changes) {
   for (const c of changes.filter(c => c.kind === 'remove')) profiles.uninstall(name, c.id, { withUnusedDeps: false });
   const customs = changes.filter(c => c.custom && (c.kind === 'add' || c.kind === 'version'));
   const ready = customs.filter(c => c.inLibrary).map(c => c.id);
@@ -368,7 +390,7 @@ h('modlist:apply', async changes => {
   const installs = changes.filter(c => !c.custom && (c.kind === 'add' || c.kind === 'version')).map(c => ({ full_name: c.id, version: c.to || undefined }));
   let missing = [];
   if (installs.length) {
-    const p = activeProfile();
+    const p = profiles.read(name);
     const res = catalog.resolve(installs, { lockWindow: null, installed: profiles.installedMap(p) });
     missing = res.missing;
     // explicit versions win over whatever a dependency asked for
@@ -382,7 +404,179 @@ h('modlist:apply', async changes => {
   }
   for (const c of changes.filter(c => c.kind === 'state' || (c.kind === 'add' && c.enabled === false))) profiles.toggle(name, c.id, c.kind === 'state' ? c.to : false);
   return { applied: changes.length, missing, waiting: waiting.map(w => w.id) };
+}
+
+// notes and pins
+h('mods:setMeta', (full, patch) => { profiles.setModMeta(activeProfile().name, full, patch); return true; });
+
+// report a problem
+function reportCtx(problem) {
+  const p = activeProfile();
+  const d = lastDetect || {};
+  const playerLog = (d.linux && d.linux.playerLog) || logs.playerLogPath();
+  let analysis = null;
+  try { analysis = crash.analyze({ profile: p, profileDir: profiles.dir(p.name), playerLog }); } catch (e) { log.warn('Report: crash analysis failed', e.message); }
+  const md = modlist.serialize(modlist.build(p, catalog), { profile: p.name, targetVersion: p.targetVersion, exportedAt: Date.now(), appVersion: app.getVersion() }, 'md');
+  return { problem, profile: p, profileDir: profiles.dir(p.name), modlistMd: md, appLog: log.file, playerLog, analysis, settings: settings.all(),
+    info: { version: app.getVersion(), demo: !!DEMO, deck: process.env.QUOTA_FAKE_DECK === '1' || steam.isSteamDeck() }, detect: d };
+}
+h('report:parts', () => report.parts(reportCtx('')));
+h('report:save', async (problem, ids) => {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+  const r = await dialog.showSaveDialog(win, { title: 'Save problem report', defaultPath: `Quota report ${stamp}.zip`, filters: [{ name: 'Zip file', extensions: ['zip'] }] });
+  if (r.canceled) return null;
+  fs.writeFileSync(r.filePath, report.build(reportCtx(problem), ids));
+  shell.showItemInFolder(r.filePath);
+  return r.filePath;
 });
+
+// back up everything
+const backupCtx = () => ({ profiles, settings: settings.all(), customDir: dirs().custom, presetsDir: path.join(app.getPath('userData'), 'config-presets'), appVersion: app.getVersion(),
+  applySettings: s => settings.set(Object.fromEntries(Object.entries(s).filter(([k]) => !backup.LOCAL_ONLY.has(k)))) });
+h('backup:create', async () => {
+  const r = await dialog.showSaveDialog(win, { title: 'Save backup', defaultPath: `Quota backup ${new Date().toISOString().slice(0, 10)}.quotabackup`, filters: [{ name: 'Quota backup', extensions: ['quotabackup'] }] });
+  if (r.canceled) return null;
+  const buf = backup.create(backupCtx());
+  fs.writeFileSync(r.filePath, buf);
+  return { file: r.filePath, size: buf.length };
+});
+h('backup:pick', async (file) => {
+  if (!file) {
+    const r = await dialog.showOpenDialog(win, { title: 'Restore a backup', properties: ['openFile'], filters: [{ name: 'Quota backup', extensions: ['quotabackup', 'zip'] }] });
+    if (r.canceled) return null;
+    file = r.filePaths[0];
+  }
+  return { file, ...backup.preview(fs.readFileSync(file), profiles) };
+});
+h('backup:restore', async (file, opts) => {
+  await catalog.load(false).catch(() => {});
+  const out = await backup.restore(fs.readFileSync(file), opts, backupCtx(), (name, i, n) => emit('task-progress', { label: `Restoring ${name}`, i, n }));
+  if (out.packs.length && !profiles.read(settings.get('activeProfile') || '')) settings.set({ activeProfile: out.packs[0] });
+  return out;
+});
+
+// bring modpacks over from r2modman
+h('r2:find', () => r2import.find());
+h('r2:import', async list => {
+  await catalog.load(false);
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    emit('task-progress', { label: `Importing ${list[i].name}`, i, n: list.length });
+    const p = await profiles.importR2z(r2import.toR2z(list[i].dir), list[i].name);
+    out.push(p.name);
+  }
+  if (out.length) settings.set({ activeProfile: out[0] });
+  return out;
+});
+
+// publish to Thunderstore
+h('ts:status', () => ({ tokenSet: !!getSecret('thunderstoreToken'), team: settings.get('thunderstoreTeam') || '' }));
+h('ts:setToken', (token, team) => { if (token !== undefined) setSecret('thunderstoreToken', String(token || '').trim()); if (team !== undefined) settings.set({ thunderstoreTeam: String(team || '').trim() }); return true; });
+let tsCats = null;
+h('ts:plan', async name => {
+  const p = profiles.read(name);
+  const { deps, skipped } = tspublish.plan(p, catalog);
+  if (!tsCats) tsCats = DEMO ? [{ name: 'Modpacks', slug: 'modpacks' }, { name: 'Client-side', slug: 'clientside' }, { name: 'Server-side', slug: 'serverside' }] : await tspublish.categories().catch(() => [{ name: 'Modpacks', slug: 'modpacks' }]);
+  const enabled = p.mods.filter(m => m.enabled !== false && m.source !== 'tool' && !m.isDependency);
+  const sideCount = s => enabled.filter(m => sides.forMod(m, catalog).side === s).length;
+  const allClient = enabled.length && sideCount('client') === enabled.length;
+  const suggested = tsCats.filter(c => /modpack/i.test(c.name) || (allClient && /client/i.test(c.name))).map(c => c.slug);
+  const pub = p.published || {};
+  return { deps: deps.length, skipped, name: pub.name || tspublish.toPackageName(p.name), version: pub.version ? tspublish.bump(pub.version) : '1.0.0',
+    description: pub.description || (p.notes ? p.notes.split('\n')[0].slice(0, 250) : `${p.name}: ${deps.length} mods, ready to install.`),
+    team: pub.team || settings.get('thunderstoreTeam') || '', website: pub.website || '', categories: tsCats, suggested: pub.categories || suggested,
+    hasCover: !!profiles.coverFile(name), published: p.published || null, tokenSet: !!getSecret('thunderstoreToken') };
+});
+function packageIcon(name) {
+  const { nativeImage } = require('electron');
+  const cover = profiles.coverFile(name);
+  let im = cover ? nativeImage.createFromPath(cover) : nativeImage.createFromPath(path.join(__dirname, '../../build/icon.png'));
+  if (im.isEmpty()) im = nativeImage.createFromPath(path.join(__dirname, '../../build/icon.png'));
+  const { width, height } = im.getSize();
+  const side = Math.min(width, height);
+  im = im.crop({ x: Math.floor((width - side) / 2), y: Math.floor((height - side) / 2), width: side, height: side }).resize({ width: 256, height: 256, quality: 'best' });
+  return im.toPNG();
+}
+h('ts:publish', async (name, o) => {
+  const p = profiles.read(name);
+  const built = tspublish.buildPackage({ profile: p, profileDir: profiles.dir(name), catalog, name: o.name, version: o.version, description: o.description, website: o.website, icon: packageIcon(name), includeConfigs: !!o.includeConfigs, appVersion: app.getVersion() });
+  const progress = (f, label) => emit('task-progress', { label, fraction: f });
+  let res;
+  if (DEMO) { for (const f of [0.2, 0.5, 0.8, 1]) { progress(f, f < 0.85 ? 'Uploading' : 'Submitting'); await new Promise(r => setTimeout(r, 250)); } res = { url: tspublish.pageUrl(o.team, o.name), version: o.version }; }
+  else res = await tspublish.publish({ token: getSecret('thunderstoreToken'), team: o.team, buf: built.buf, filename: `${o.team}-${o.name}-${o.version}.zip`, categorySlugs: o.categories || [], onProgress: progress });
+  settings.set({ thunderstoreTeam: o.team });
+  const fresh = profiles.read(name);
+  fresh.published = { team: o.team, name: o.name, version: o.version, description: o.description, website: o.website || '', categories: o.categories || [], url: res.url, at: Date.now() };
+  profiles.write(fresh);
+  return { ...res, mods: built.deps.length, skipped: built.skipped, configs: built.configs };
+});
+
+// follow a crew's modpack
+const followCache = new Map();
+const getBuf = url => DEMO ? DEMO.followBuffer(url) : net.getBuffer(url);
+async function freshCatalog() { const age = catalog.fetchedAt ? Date.now() - new Date(catalog.fetchedAt).getTime() : Infinity; await catalog.load(!DEMO && age > 10 * 60e3).catch(() => catalog.load(false)); }
+async function fetchFollow(src) {
+  if (src.kind === 'thunderstore') await freshCatalog(); else await catalog.load(false);
+  const ref = await follow.fetchSource(src, { catalog, profiles, getBuffer: getBuf });
+  followCache.set(JSON.stringify(src), ref);
+  return ref;
+}
+const srcOf = f => f.kind === 'thunderstore' ? { kind: 'thunderstore', id: f.id } : { kind: 'url', url: f.url };
+h('follow:preview', async input => {
+  const src = follow.parseSource(input);
+  const ref = await fetchFollow(src);
+  return { src, label: ref.label, by: ref.by, version: src.kind === 'url' ? '' : ref.version, configs: ref.configs.length, notes: ref.notes, targetVersion: ref.targetVersion,
+    cover: ref.cover ? `data:image/${ref.coverExt === 'jpg' ? 'jpeg' : ref.coverExt || 'png'};base64,${ref.cover.toString('base64')}` : '',
+    mods: ref.mods.map(m => { const pkg = catalog.get(m.id); return { id: m.id, version: m.version, known: !!pkg || m.source === 'custom', source: m.source || 'thunderstore', icon: pkg ? pkg.versions[0].icon : '', side: sides.forMod({ full_name: m.id, version: m.version }, catalog).side }; }) };
+});
+h('follow:create', async (src, name) => {
+  const ref = followCache.get(JSON.stringify(src)) || await fetchFollow(src);
+  const res = await profiles.importPack({ name: ref.label, targetVersion: ref.targetVersion, versionLock: false, notes: ref.notes, mods: ref.mods, configs: ref.configs, cover: ref.cover, coverExt: ref.coverExt, bundled: ref.bundled || {} }, name || ref.label);
+  const p = profiles.read(res.profile.name);
+  p.follow = { ...src, label: ref.label, by: ref.by, version: ref.version, followedAt: Date.now(), checkedAt: Date.now() };
+  profiles.write(p);
+  settings.set({ activeProfile: p.name });
+  return { name: p.name, manual: res.manual, pendingCustom: res.pendingCustom };
+});
+async function checkFollow(name) {
+  const p = profiles.read(name);
+  if (!p || !p.follow) return null;
+  const ref = await fetchFollow(srcOf(p.follow));
+  followCache.set('profile:' + name, ref);
+  const d = modlist.diff(p, { label: ref.label, mods: ref.mods, targetVersion: ref.targetVersion }, catalog, customLib);
+  const readLocal = rel => { const f = path.resolve(profiles.dir(name), rel); return f.startsWith(path.resolve(profiles.dir(name))) && fs.existsSync(f) ? fs.readFileSync(f) : null; };
+  const cfg = follow.changedConfigs(ref.configs, readLocal);
+  const fresh = profiles.read(name);
+  fresh.follow.checkedAt = Date.now();
+  fresh.follow.available = ref.version !== p.follow.version || d.changes.length ? { version: ref.version, changes: d.changes.length, configs: cfg.length, blocking: d.blocking } : null;
+  if (!d.changes.length && !cfg.length) { fresh.follow.version = ref.version; fresh.follow.available = null; }
+  profiles.write(fresh);
+  return { name, label: ref.label, available: fresh.follow.available, diff: d, configs: cfg };
+}
+h('follow:check', async (name, { force = false } = {}) => {
+  const names = name ? [name] : profiles.list().filter(x => x.follow && (force || !x.follow.checkedAt || Date.now() - x.follow.checkedAt > 30 * 60e3)).map(x => x.name);
+  const out = [];
+  for (const n of names) { try { const r = await checkFollow(n); if (r) out.push(r); } catch (e) { log.warn(`Couldn’t check ${n} for updates`, e.message); if (name) throw e; } }
+  return out;
+});
+h('follow:apply', async (name, changes, { configs = true } = {}) => {
+  if (settings.get('activeProfile') !== name) settings.set({ activeProfile: name });
+  snap('Before taking the crew’s changes');
+  const ref = followCache.get('profile:' + name) || await fetchFollow(srcOf(profiles.read(name).follow));
+  const r = await applyChanges(name, changes);
+  let written = 0;
+  if (configs) for (const c of ref.configs) {
+    const dest = path.resolve(profiles.dir(name), c.path);
+    if (!dest.startsWith(path.resolve(profiles.dir(name)) + path.sep)) continue;
+    fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, c.data); written++;
+  }
+  const p = profiles.read(name);
+  p.follow.version = ref.version; p.follow.available = null; p.follow.updatedAt = Date.now();
+  if (ref.cover && !profiles.coverFile(name)) profiles.setCover(name, ref.cover, ref.coverExt || 'png');
+  profiles.write(p);
+  return { ...r, configs: written };
+});
+h('follow:stop', name => { const p = profiles.read(name); delete p.follow; profiles.write(p); return true; });
 
 // custom mods
 const pendingPkgs = new Map();

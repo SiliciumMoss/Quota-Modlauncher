@@ -35,6 +35,7 @@ class Profiles {
         return {
           name: p.name, modCount: main.length, pendingCustom: (p.pendingCustom || []).length, depCount: p.mods.filter(m => m.isDependency && m.source !== 'tool').length, disabled: p.mods.filter(m => m.enabled === false).length,
           targetVersion: p.targetVersion, versionLock: !!p.versionLock, created: p.created, updated: p.updated, notes: p.notes || '',
+          follow: p.follow || null, published: p.published || null,
           cover: this.coverDataUrl(p.name),
           icons: main.slice(0, 9).map(m => m.icon || (this.catalog.get(m.full_name) || { versions: [{}] }).versions[0].icon || ''),
         };
@@ -143,6 +144,17 @@ class Profiles {
     return p;
   }
 
+  /** Per-mod notes and "don't update" pins. patch: {note?, pinned?} */
+  setModMeta(name, fullName, patch) {
+    const p = this.read(name);
+    const m = p.mods.find(x => x.full_name === fullName);
+    if (!m) throw new Error('That mod isn’t in this modpack.');
+    if ('note' in patch) m.note = String(patch.note || '').trim().slice(0, 500) || undefined;
+    if ('pinned' in patch) m.pinned = !!patch.pinned || undefined;
+    this.write(p);
+    return m;
+  }
+
   installedMap(p) {
     const m = {};
     for (const x of p.mods) m[x.full_name] = x.version;
@@ -172,6 +184,7 @@ class Profiles {
       isDependency: !!item.isDependency && !(prev && !prev.isDependency),
       nexus: item.nexus || undefined,
       hash: item.hash || undefined, basedOn: item.basedOn || undefined,
+      note: (prev && prev.note) || undefined, pinned: (prev && prev.pinned) || undefined,
     };
     if (item.source === 'custom') { entry.deps = item.deps || entry.deps; entry.description = item.description || entry.description; }
     p.mods = p.mods.filter(m => m.full_name !== item.full_name);
@@ -375,9 +388,10 @@ class Profiles {
   }
 
   /** Which mods have newer versions (respecting the version lock if on). */
-  outdated(p, lockWindow, pickVersion) {
+  outdated(p, lockWindow, pickVersion, { includePinned = false } = {}) {
     const out = {};
     for (const m of p.mods) {
+      if (m.pinned && !includePinned) continue;
       const pkg = this.catalog.get(m.full_name);
       if (!pkg) continue;
       const best = pickVersion(pkg, null, lockWindow);
@@ -425,7 +439,7 @@ class Profiles {
     const manifest = {
       format: 'quota-pack', version: 1, name: p.name, targetVersion: p.targetVersion || '', versionLock: !!p.versionLock,
       notes: p.notes || '', createdWith: `Quota ${appVersion}`, createdAt: new Date().toISOString(),
-      mods: [...p.mods.filter(m => m.source !== 'tool').map(m => ({ id: m.full_name, version: m.version, enabled: m.enabled !== false, source: m.source || 'thunderstore', library: !!m.isDependency, ...(m.nexus ? { nexus: m.nexus } : {}), ...(m.source === 'custom' ? { hash: m.hash, basedOn: m.basedOn, deps: m.deps, bundled: bundleCustom && !!this.custom.get(m.full_name) } : {}) })),
+      mods: [...p.mods.filter(m => m.source !== 'tool').map(m => ({ id: m.full_name, version: m.version, enabled: m.enabled !== false, source: m.source || 'thunderstore', library: !!m.isDependency, ...(m.nexus ? { nexus: m.nexus } : {}), ...(m.pinned ? { pinned: true } : {}), ...(m.note ? { note: m.note } : {}), ...(m.source === 'custom' ? { hash: m.hash, basedOn: m.basedOn, deps: m.deps, bundled: bundleCustom && !!this.custom.get(m.full_name) } : {}) })),
         ...(p.pendingCustom || []).map(c => ({ ...c, source: 'custom', bundled: false }))],
     };
     if (bundleCustom) for (const m of p.mods.filter(x => x.source === 'custom')) {
@@ -445,7 +459,7 @@ class Profiles {
       const j = JSON.parse(buf.toString('utf8').replace(/^\uFEFF/, ''));
       const arr = Array.isArray(j) ? j : (j.mods || []);
       return { name: j.name || j.profile || path.basename(filename, ext), targetVersion: j.targetVersion || '', versionLock: !!j.versionLock, notes: j.notes || '',
-        mods: arr.map(m => ({ id: m.id || m.full_name, version: m.version || '', enabled: m.enabled !== false, source: m.source || 'thunderstore', library: m.type === 'library' || !!m.library, nexus: m.nexus, hash: m.hash, basedOn: m.basedOn })).filter(m => m.id),
+        mods: arr.map(m => ({ id: m.id || m.full_name, version: m.version || '', enabled: m.enabled !== false, source: m.source || 'thunderstore', library: m.type === 'library' || !!m.library, nexus: m.nexus, hash: m.hash, basedOn: m.basedOn, pinned: !!m.pinned, note: m.note || '' })).filter(m => m.id),
         cover: null, configs: [], bundled: {} };
     }
     const zip = new AdmZip(buf);
@@ -515,6 +529,8 @@ class Profiles {
     fresh.mods.forEach(x => { const f = libFlag.get(x.full_name); x.isDependency = typeof f === 'boolean' ? f : needed.has(x.full_name); });
     this.write(fresh);
     for (const m of pack.mods) if (m.enabled === false && fresh.mods.find(x => x.full_name === m.id)) this.toggle(name, m.id, false);
+    const meta = pack.mods.filter(m => m.pinned || m.note);
+    if (meta.length) { const pp = this.read(name); for (const m of meta) { const x = pp.mods.find(y => y.full_name === m.id); if (x) { if (m.pinned) x.pinned = true; if (m.note) x.note = String(m.note).slice(0, 500); } } this.write(pp); }
     return { profile: this.read(name), manual, missing, pendingCustom: pending, customInstalled: customReady };
   }
 

@@ -1,0 +1,1003 @@
+Loading settings
+Switch profile
+A new version of Quota is ready
+Showing built-in sample data. Thunderstore and Nexus aren’t contacted
+Demo data
+Switch to dark mode
+Switch to light mode
+Minimize
+Maximize
+Close
+Installed
+Browse
+Nexus Mods
+Content
+Custom mods
+Modpacks
+History
+Health check
+Troubleshoot
+Config
+Logs
+Settings
+Drag to resize
+Live game console
+Console
+Play vanilla
+Play modded
+Starting up
+Reading your modpacks
+Looking for Lethal Company
+Found Lethal Company {0}
+Lethal Company not found yet
+Ready
+Game {0}
+{0} mod
+{0} mods
+{0} update
+{0} updates
+Update {0} mod
+Update all {0}
+Install from file
+More
+Filter installed mods
+Who needs it
+Everyone needs it. Click to show only these.
+Only the host needs it. Click to show only these.
+Only changes your game. Click to show only these.
+Everyone <0>
+Host only <0>
+Just you <0>
+Everyone
+Host only
+Just you
+Not labelled
+Everyone needs it
+Only the host needs it
+Only changes your game
+mods
+libraries
+outdated
+disabled
+Mods
+Libraries
+{0}, installed automatically because other mods need them
+Its author marks it as server-side: only the host needs it.
+Its author marks it as client-side: it only changes your game.
+It uses {s}, which syncs between players.
+It adds new things to the game that every player has to load.
+Its author says every player needs it.
+Its author didn’t say who needs it.
+Update to {0}
+{0} installed
+{0} skipped
+Kept at this version
+{0} is available, but you chose to keep this version
+You chose to keep this version
+Disable
+Enable
+Enabled
+Disabled
+Deprecated
+Custom
+Local file
+Based on {s}
+by {s}
+Version
+Switch version
+Export for editing
+Uninstall
+Open on Thunderstore
+Close
+Version {0} is available. You have {1}.
+Installed, version {0}.
+Installed but disabled, version {0}.
+You’re keeping version {0}. {1} is available, but Quota won’t update it until you allow updates again.
+You’re keeping version {0}.
+Your note
+Why it’s here, which version works, anything to remember
+Don’t update this mod, keep version {0}
+downloads
+rating
+size
+Needs
+{0} or newer
+Readme
+Changelog
+Versions
+Released
+Downloads
+Loading…
+This mod has no readme.
+This mod has no changelog.
+installed
+{0} mods on Thunderstore, updated {s}.
+Loading Thunderstore…
+Refresh catalog
+Search mods, authors and descriptions
+Sort
+Most downloaded
+Top rated
+Recently updated
+Newest
+Name
+Category
+All categories
+Show deprecated
+Layout
+Grid
+List
+Rating
+Updated {s}
+Update
+Install
+Update available
+Pinned
+Previous
+Page {0} of {1}
+Next
+No matches
+Try fewer words, another category, or include deprecated mods.
+Libraries
+Client-side
+Server-side
+Misc
+Items
+Bug Fixes
+Audio
+Moons
+Monsters
+Suits
+Cosmetics
+Furniture
+Emotes
+Modpacks
+Tweaks & Quality Of Life
+Install {0} mods?
+Install {s}?
+One library is needed too.
+{0} libraries are needed too.
+This adds {0} KB to <0>.
+This adds {0} MB to <0>.
+One library is needed too. This adds {0} KB to <0>.
+One library is needed too. This adds {0} MB to <0>.
+{0} libraries are needed too. This adds {1} KB to <0>.
+{0} libraries are needed too. This adds {1} MB to <0>.
+for {s}
+Cancel
+Install {0} packages
+Already installed and up to date.
+Installing {s}…
+Installed {s}
+Uninstalled {s}
+Installing from file…
+Installing {s} ({0} of {1})
+Uninstall {s}?
+<0> needs this mod and may stop working.
+<0> need this mod and may stop working.
+Also remove libraries that nothing else uses
+Its config files are kept, so your settings come back if you reinstall.
+Nothing installed yet
+{s} is empty. Find mods on Thunderstore, or import a modpack code from a friend.
+Browse mods
+Import code
+No installed mod matches “{s}”.
+One custom mod is missing
+{0} custom mods are missing
+Add custom mods
+Each modpack is its own set of mods, configs and cover. Share one with your crew as a file or a code, and compare two to see what differs.
+Compare
+Stay in sync with a modpack your crew keeps on Thunderstore or behind a link
+Follow a modpack
+Import file
+{0} mod, for game {1}
+{0} mods, for game {1}
+{0} mods, for any game version
+{0} mods and {1} library, for game {2}
+{0} mods and {1} libraries, for game {2}
+{0} mods and {1} library, for game {2} (version-locked)
+{0} mods and {1} libraries, for game {2} (version-locked)
+{0} mods and {1} libraries, for any game version
+Edited {s}
+Use this modpack
+Share
+Desktop shortcut that starts the game with this modpack
+Shortcut
+Open modpack folder
+In use
+New modpack
+Start empty, with BepInEx ready to go
+Now using {s}
+Share {s}
+Modpack file
+One .quotapack file with every mod version, your configs, the cover image and notes. It never expires. Send it on Discord; your friends open it and Quota downloads everything.
+Share code
+A short code hosted by Thunderstore. It also works in r2modman, but has no cover and expires after a while.
+Edit details
+Set cover image
+Remove cover
+Cover updated
+Publish to Thunderstore
+Copy Thunderstore link
+Check the crew’s modpack now
+Stop following
+Save as modpack file
+Export modlist
+Compare with {s}
+Export as .r2z (r2modman)
+Duplicate
+Open folder
+Delete
+Delete {s}?
+Its mods and config files will be removed from this computer. Share codes you already sent keep working.
+Delete modpack
+Duplicate modpack
+Name for the copy
+Copying…
+Continue
+Saved {s}
+Saved {s}. Send this file to your crew.
+Added “{s}” to your desktop. It starts Lethal Company with this modpack.
+Include custom mods?
+Leave them out
+Include them
+Uploading modpack…
+Share code for {s}
+Copy code
+Code copied
+Import a modpack
+Modpack code
+Codes from Quota, r2modman and the Thunderstore Mod Manager all work.
+Looking up code…
+Import {s}?
+Import and use
+Importing modpack…
+Imported {s}
+Import modpack
+Save as
+library
+disabled
+already on this computer
+add under Custom mods
+not on Thunderstore
+included in file
+Import and download {0}
+A few mods need you
+Edit modpack
+No cover image
+Change cover
+Add cover
+Game version
+Only install mod versions made for this game version
+Notes
+Who it’s for, server rules, anything worth remembering
+Save
+Any version
+Name
+Install BepInEx now (every mod needs it)
+Add a desktop shortcut that starts the game with this modpack
+Create modpack
+Quota warns you before launch if your game doesn’t match.
+Give the modpack a name.
+Created {s}
+Finds problems in {s} before they crash your game.
+Check again
+Checking…
+No problems found
+One problem will likely break this modpack
+{0} problems will likely break this modpack
+{0} packages checked.
+Marked deprecated by its author — it may be broken or replaced.
+Quota looks for missing, disabled or outdated dependencies, a missing BepInEx, deprecated mods, mods built for a different game version, two mods shipping the same DLL, incompatibilities that mods mention in their descriptions, conflict rules from Settings, and plugin load errors from your last game session.
+The game log streams here live while you play.
+Copy
+Save
+Clear
+Mod loader
+Filter and highlight
+Fatal
+Error
+Warning
+Message
+Info
+Debug
+BepInEx for this modpack
+Console window
+Include Unity messages
+Save to disk
+Problems only
+Normal
+Everything
+Connecting…
+Trending
+New
+Updated
+Signed in as
+. With a free account, downloads open on the website first.
+Endorsements
+Settings files for {s}. Changes apply the next time you start the game.
+Presets
+Form
+Text
+Save changes
+Edit
+Changed from defaults
+Filter files
+Pick a file
+Choose a mod on the left to change its settings.
+Default {s}
+Default {0}, allowed {1} to {2}
+Appearance
+Language
+Mod names and descriptions stay as their authors wrote them.
+Match my system
+Theme
+System switches between Steel and Concrete with your Windows setting.
+System
+Steel
+Concrete
+Midnight
+Rust
+Facility
+Abyss
+Twilight
+Ember
+Graphite
+Paper
+Snow
+High contrast
+Highlight color
+Used for buttons, selection and the Play button.
+Hazard yellow
+Safety orange
+Signal red
+Flare pink
+Ultraviolet
+Ice blue
+Coolant
+Terminal green
+Pick any color
+Mod list density
+Comfortable
+Compact
+Interface sounds
+Soft clicks and chimes as you use Quota.
+Startup animation
+Content tab
+Shows the creatures, moons, items and cosmetics in a modpack. The helper mod is only added to a modpack when you turn it on there.
+Setup and tour
+Go through the first-time setup again, or see the quick introduction.
+Run setup
+Show the tour
+Text size
+Small
+Default
+Large
+Larger
+Game
+Steam folder
+Found at {s}
+Found in {s}
+Not found automatically
+Detect automatically
+Browse
+Game folder
+Scan again
+Installed version
+{0}, worked out from the Steam manifest last-updated date. The newest known version is {1}.
+{0}, worked out from the Steam beta branch {s}. The newest known version is {1}.
+Unknown
+Change version in Steam
+Verify game files
+Start the game
+Through Steam is the most reliable. Starting the exe directly needs Steam to be running.
+Through Steam
+Run the exe
+Launch options
+Extra arguments for the game, such as -screen-fullscreen {0}
+Minimize Quota when the game starts
+Controller and Steam Deck
+Deck mode
+Bigger text and buttons for handheld screens. Auto turns it on when Quota runs on a Steam Deck.
+Auto
+On
+Off
+Controller navigation
+D-pad or stick to move, A to select, B to go back, LB/RB to switch pages, Start to play, View for the console.
+Updates
+Quota version
+Check for updates
+Release notes
+Check automatically when Quota starts
+Storage
+Move downloads or modpacks to another drive if space is tight. Quota asks whether to bring the existing files along.
+Free up space
+Removes downloads no modpack uses, unfinished downloads, old logs and, if you want, old snapshots.
+Find space to free
+Snapshots to keep per modpack
+Older ones are deleted automatically.
+Installed mods and configs
+Change
+Open
+Download cache
+Saved archives make reinstalls instant
+Empty this folder
+Your library of custom and edited mods
+Catalog cache
+The Thunderstore mod list
+Quota logs
+Backup
+Keep a copy of your modpacks, custom mods and settings, or move them to another computer.
+Back up everything
+One small file. Mods are downloaded again when you restore.
+Save a backup
+Restore a backup
+Choose a backup file
+Thunderstore
+Show adult content
+Show deprecated mods
+Mods their authors no longer support
+Publishing
+To publish modpacks, add a service account token from your Thunderstore team.
+Publishing as {s}. The token is stored encrypted on this computer.
+Team
+Paste token
+Token saved
+Forget
+Thunderstore account saved
+Token removed from this computer
+Catalog
+{0} mods, updated {s}
+Update now
+Not loaded yet
+API key
+From nexusmods.com → Site preferences → API keys
+Paste your personal key
+Test
+Open “Mod manager download” links in Quota
+Shared conflict list
+A JSON link your group maintains, e.g. [{"a":"Author-ModA","b":"Author-ModB","reason":"…"}]
+Your conflict rules
+{0} rule
+{0} rules
+Logging
+Quota log detail
+Warnings and errors
+Errors only
+Open the game console when the game starts
+A live log inside Quota, instead of BepInEx’s separate console window
+Switch to Logs when the game starts
+Game versions
+Quota uses these release dates to work out your game version and to match mod versions to it. Add new updates as they come out.
+Steam branch
+Remove
+Add version
+Save versions
+Restore defaults
+Help
+Report a problem
+Saves the logs and details someone needs to help you, in one file.
+Quota {0}. Not affiliated with Zeekerss, Thunderstore, Nexus Mods or Valve.
+Manage modpacks
+Your own or edited mods that aren’t on Thunderstore. Modlists and modpack files mark them as custom, so friends know to add the same file here.
+Add folder
+Add custom mod
+Waiting for files
+{0}, modpacks you imported expect these
+Missing
+Add file
+Library
+{0} mods on this computer
+Edit of {s}
+The build is a fingerprint of the exact files. When a modpack lists a custom mod, Quota only treats yours as the same if the build matches, and warns you if it doesn’t.
+Details
+Don’t update this mod
+Allow updates again
+Add a note
+Edit note
+Edit config
+Open mod page
+Note for {s}
+Note
+For example: 1.8.0 breaks with TerminalPlus, keep this version
+Notes travel with modpack files and backups, so your crew sees them too.
+Remove note
+Save note
+Note saved
+Note removed
+Keeping {s} at {0}. Update all will skip it.
+{s} will update again
+Welcome to Quota
+Quota installs and manages Lethal Company mods. This quick tour shows where things are. It takes under a minute.
+Skip tour
+Show me
+Find mods
+Browse everything on Thunderstore. Quota installs whatever a mod needs automatically and shows you the plan first.
+Your mods
+Installed shows what’s in the current modpack. An orange arrow means an update is waiting. Toggles switch mods on and off without uninstalling.
+When something breaks
+The Health check warns you before you play, Troubleshoot explains crashes in plain language, and History lets you undo any change.
+Share with your crew
+Send a modpack as a file or a code. Friends open it and Quota downloads everything for them.
+Each modpack is its own set of mods and settings, like one for your Friday crew and one for solo runs. Switch, create and import them here.
+Back
+Ready when you are
+Play modded starts the game with this modpack. A live console opens down here so you can see mods load.
+Finish
+What’s inside {s}: creatures, moons, items and cosmetics.
+See everything this modpack adds
+Turn this on and Quota adds a small helper mod, Quota Content Scanner, to <0>. The next time you’re on the ship, it lists every creature, moon, item and cosmetic the game has loaded, base game and mods alike, with stats and {0}D models from your own game files.
+Only for this modpack, and only if you turn it on
+Nothing is uploaded, and the helper is left out of anything you share
+You can turn it off again here at any time
+Turn on for {s}
+{s}, scanned {s}.
+Bestiary
+Search bestiary
+Base game and all mods
+Only from mods
+{0} HP
+Outside in daytime
+Can’t be killed
+Inside
+Outside
+Back to bestiary
+Drag to turn, scroll to zoom
+Creature
+Added by
+Where
+Inside the facility
+Health
+Danger
+{0} power
+At once
+Up to {0}
+Stun
+Can be stunned
+Bestiary entry
+Shows up on
+Spawn weight {0}
+Common
+Uncommon
+Rare
+Search moons
+Risk {s}
+{0} credits
+Back to moons
+Moon
+Risk
+Route
+Scrap
+{0}–{1} items
+Total value
+Day cycle
+Description
+Possible weather
+Interiors
+Creatures
+Outside at night
+Scrap you’ll find
+Search items
+{0}–{1} value
+{0} lb
+Back to items
+Scrap item
+Value
+Weight
+Hands
+One hand
+Two hands
+Metal
+Yes
+No
+Store
+Not sold
+Battery
+Needs charging
+Controls
+Found on
+Search cosmetics
+Suit
+Furniture
+Quota saves a snapshot of {s} before every install, update, uninstall and import. If something breaks, go back to how it was.
+Save snapshot now
+Before uninstalling {s}
+Before installing {s}
+Before updating mods
+Before making it match a comparison
+Before taking the crew’s changes
+Manual snapshot
+{0} mods and {1} libraries
+configs saved
+Since then: {0} removed
+Since then: {0} added
+Since then: {0} changed
+See differences
+Restore
+Delete snapshot
+How {s} differs from this snapshot ({s}).
+removed since
+Restore this snapshot
+Fetching changelogs…
+What’s new in {0} updates
+What’s new in {s}
+Untick anything you don’t want yet. Quota saves a snapshot first, so you can go back from History.
+{0} → {1}, {s}
+Update selected
+Work out what went wrong in your last game, or let Quota find the mod that breaks it.
+What went wrong
+Find the broken mod
+Reading the log…
+No game session yet
+Start the game with this modpack. After you quit or it crashes, come back here for a plain-language explanation of anything that went wrong.
+The game crashed
+Unity reported a hard crash. The problems below are the most likely causes, top first.
+One mod had problems
+{0} mods had problems
+In the session {s}. {0} plugins loaded.
+In the session {s}. {0} plugins loaded, but loading didn’t finish.
+Nothing serious
+In the session {s}, {0} plugins loaded without errors that point to a mod.
+<0> errors
+<0> warnings
+errors
+warnings
+Open log
+Bug: something it expected was missing
+{s} hit a bug: it used something that didn’t exist yet, {0} times this session. Check for an update. If there isn’t one, export it for editing; the stack trace shows where it breaks.
+{s} hit a bug: it used something that didn’t exist yet. Check for an update. If there isn’t one, export it for editing; the stack trace shows where it breaks.
+Show log lines
+Built for a different version
+Try another version
+Didn’t start: something it needs is missing
+{s} needs {s} to run, and that isn’t installed or is disabled. The mod was skipped entirely.
+Multiplayer sync problem
+{s} had a networking error. This often means players in the lobby have different mods or versions. Compare modpacks with the host.
+Compare with the host
+Logged an error
+Quota switches off half of your mods.
+You start the game and check whether the problem happens.
+You tell Quota, and it narrows things down. Repeat until one mod is left.
+With {0} mods this takes about <0>. Libraries stay on, a snapshot is saved first, and everything is switched back afterwards.
+{0} launches
+Mods to search through
+untick any you’re sure are fine
+Start searching
+Round {0}
+{0} suspects left, about {1} more launches
+Stop and switch everything back
+On for this test
+Off for this test
+Play
+Start the game and do whatever made the problem show up.
+Did it happen?
+Close the game, then answer.
+Yes, still broken
+No, it works
+Found it: {s}
+After {0} rounds, this is the mod that causes the problem. All your mods are switched back to how they were.
+by {s}, version {0}
+What now? Update it if there’s a newer version, try an older one, disable it for now, or export it for editing to get it fixed.
+Disable it
+Done
+Everything is on defaults
+No setting in this modpack differs from what its mod ships with.
+Compare settings with…
+only in {s}
+Nothing selected
+Ticked values are copied from {s} into {s}. A snapshot is saved first.
+Copy selected here
+Config presets
+No presets yet. Save the settings you like as a preset, like “Hard mode” or “Chill night”, and switch between them or share them.
+Import preset
+Save current settings…
+Looking for space to free…
+Modpacks use {0} MB, the download cache {1} MB.
+Modpacks use {0} GB, the download cache {1} MB.
+Downloads no modpack uses
+Old versions and uninstalled mods. Quota downloads them again if you ever need them.
+{0} item
+{0} items
+Unfinished downloads
+Left over from interrupted downloads.
+Downloads only old snapshots use
+Removing them makes restoring those snapshots download the files again.
+Free {0} MB
+Free {0} KB
+Nothing to free
+See how <0> differs from another modpack, an exported modlist or a share code, then make it match.
+Back to modpacks
+Compare with a modpack…
+Open modlist file
+Use a share code
+Pick something to compare
+Choose another modpack, open a modlist you exported (JSON, CSV, text or Markdown), an r2modman export or .r2z file, or paste a share code.
+This modpack
+{0} packages
+{0} package
+Compared with
+missing
+extra
+versions
+on/off
+identical
+Identical
+{s} was made for game {0}, this modpack for {1}.
+One difference is in mods everyone needs
+{0} differences are in mods everyone needs
+Until these match, you probably can’t play together. Differences in host-only and client-side mods are fine.
+Nothing here should stop you playing together
+None of the differences are in mods marked as needed by everyone. Mods that aren’t labelled can still matter.
+Missing here
+Only in this modpack
+Different version
+Enabled differently
+{0}, in {s} but not here
+{0}, here but not in {s}
+{0}, installed in both at different versions
+{0}, installed in both, enabled in only one
+Install {0}
+Install latest
+Update {0} → {1}
+Downgrade {0} → {1}
+Not on this computer
+Different build
+Not on Thunderstore
+{0} change selected
+{0} changes selected
+Libraries are only removed if you tick them.
+Untick all
+Tick all
+Copy differences
+Differences copied
+Make {s} match
+Update {s}?
+Apply changes
+Applying changes…
+{s} updated
+Export the {s} modlist
+Lists every mod with its name, author, version, latest version, enabled state, source and link.
+Markdown table
+Readable on Discord, GitHub and in most notes apps.
+Spreadsheet (CSV)
+Opens in Excel or Google Sheets, with every column.
+Plain text
+A simple aligned list for pasting anywhere.
+Complete data. Best for comparing later.
+Copy to clipboard
+Save file
+Modlist copied
+Game running
+Running now
+{0} packages will be downloaded from Thunderstore, made for game {1}, with {2} config files.
+{0} packages will be downloaded from Thunderstore.
+Any game version
+Paste the link your crew shared. Quota sets up the modpack, then checks it now and then. When the host changes something, you see what changed and update with one click.
+Link
+A Thunderstore modpack
+The page link, or its name like Team-Modpack. Updates arrive when the host publishes a new version.
+A modpack file online
+A link to a .quotapack, .r2z or modlist file. Dropbox, Google Drive and GitHub links work. Updates arrive when the file changes.
+Look it up
+Looking up the modpack…
+Follow {s}?
+From <0>. {0} mods, version {1}, with the host’s settings for {2} mods. {3} of them every player needs.
+From <0>. {0} mods, version {1}, with the host’s settings for {2} mods.
+From <0>. {0} mods, version {1}.
+Follow and download {0}
+Setting up the modpack…
+Following {s}. Quota will let you know when it changes.
+A modpack you follow has changed. Review it under Modpacks.
+{0} modpacks you follow have changed. Review them under Modpacks.
+Following <0> by {s}, checked {s}
+Following <0>, checked {s}
+<0> from {s}
+{0} change
+{0} changes
+{0} changes and {1} settings file
+{0} changes and {1} settings files
+{0} change and {1} settings file
+New settings
+Review
+Check now
+Checking for changes…
+Already up to date with the crew
+Checking the crew’s modpack…
+What changed in {s}
+The host changed the modpack since you last updated <0>. Untick anything you want to keep as it is.
+One change is in mods everyone needs
+{0} changes are in mods everyone needs
+Take these, or you may not be able to join the crew’s lobby.
+No mod changes, only settings.
+Also take the host’s settings ({0} file). Your other settings files stay as they are.
+Also take the host’s settings ({0} files). Your other settings files stay as they are.
+Quota saves a snapshot first, so you can undo this under History.
+Not now
+Update my modpack
+Updating your modpack…
+{s} matches the crew again
+Stop following {s}?
+Your modpack stays as it is. Quota just stops checking for the crew’s changes.
+On Thunderstore as <0> {0}
+Link copied. Friends can paste it into Follow a modpack.
+Getting the modpack ready…
+Publish {s} to Thunderstore
+Publish a new version of {s}
+Thunderstore gets a package that lists this modpack’s {0} mods. Anyone can install it from Quota, r2modman or the Thunderstore Mod Manager, and your crew can follow it to get your changes.
+Thunderstore team
+The team the package is published under. Create one on thunderstore.io if you don’t have one.
+Service account token
+Saved. Paste a new one to replace it
+In your team’s settings on thunderstore.io, add a service account and paste its token here. Quota keeps it encrypted on this computer. <0>
+Quota keeps it encrypted on this computer. <0>
+Open team settings
+Package name
+Letters, numbers and underscores. It becomes part of the link.
+Version
+Raise it each time you publish.
+Last published {0}.
+Description <0>
+Website, optional
+Categories
+Include this modpack’s settings, so everyone plays with the same config
+Your cover image becomes the package icon.
+There’s no cover image, so the package gets the Quota logo as its icon. Add a cover under Edit details to use your own.
+Left out: one mod
+Left out: {0} mods
+Thunderstore packages can only list enabled Thunderstore mods.
+Published packages are public. You can upload new versions, but a version can’t be removed once it’s out.
+Publish {0}
+Enter your Thunderstore team.
+Paste a service account token for the team.
+The package name can only use letters, numbers and underscores.
+The version must look like 1.0.0.
+Add a short description.
+Publishing to Thunderstore…
+Published
+Open on Thunderstore
+Copy link
+Link copied
+Share this link. Friends paste it into <0> and get your future changes automatically.
+Quota puts the logs and details a helper needs into one zip file. Post it in your crew’s Discord, send it to a mod author, or attach it to an issue on GitHub.
+What happened?
+What you did, what you expected, and what happened instead. For example: the game freezes when we land on a modded moon, every time.
+What to include
+Summary
+Quota and game versions, your system, and what you wrote
+Crash explanation
+{0} problems Quota spotted in the last session
+What Quota found in the last session
+Modlist
+{0} mods and libraries with versions
+Game log (BepInEx)
+Unity log (Player.log)
+Quota’s own log
+Not found yet
+Updated {s}
+Quota settings
+Tokens and keys are left out
+Mod settings (config files)
+{0} files. Can be large; only needed if a helper asks
+None yet
+Your user folder is replaced with ~ in every file, and keys and tokens are left out. Logs can still mention your Steam name, so have a look before posting somewhere public.
+Save report
+Report saved
+<0> is ready, and its folder is open.
+If the problem is with Quota itself, open an issue on GitHub and attach the file. For a mod, the mod’s page usually links to where its author takes reports.
+Open GitHub issues
+One file with all {0} modpacks, their settings and covers, your custom mods, settings presets and Quota’s own settings. Mods are downloaded again when you restore, which keeps the file small.
+Your Nexus key and Thunderstore token aren’t included. Keep the file somewhere safe, like a USB stick or cloud folder.
+Save backup
+Backing up…
+Backup saved ({0} KB)
+Backup saved ({0} MB)
+Made {s} with Quota {0}. Choose what to bring back.
+Already here, {0} packages
+Modpacks you already have are added as copies, so nothing gets overwritten.
+Quota settings (theme, sounds and so on)
+{0} custom mod
+{0} custom mods
+{0} settings preset
+{0} settings presets
+Restoring…
+Restoring {s}
+Restored {0} modpacks
+Restored {0} modpack
+Set up Quota
+Quota setup
+Language
+Your game
+Look and feel
+Comfort
+Your modpacks
+Everything here can be changed later in Settings.
+Let’s get you set up. It takes about a minute, and you can skip any step.
+Skip setup
+Get started
+Skip this step
+Quota starts Lethal Company through Steam and keeps mods in their own folders, so your game files stay untouched.
+Found Lethal Company {0}
+Found Lethal Company
+Use another folder
+Couldn’t find Lethal Company
+If it’s installed, show Quota the folder. It’s usually in Steam, under steamapps, common, Lethal Company.
+Choose the game folder
+Steam:
+One Steam setting is needed for mods under Proton
+Quota can add the launch option for you. Steam has to be closed while it does.
+Add it
+Pick a theme and a highlight color. You see the change straight away.
+Modpacks and downloads can grow to a few gigabytes. If your main drive is small, put them somewhere else.
+Installed mods and their settings
+Downloads
+Saved mod files, so reinstalling is instant
+Mods you add or edit yourself
+A few things people like to set right away.
+Steam Deck mode
+Bigger text and buttons for handheld screens.
+Bigger text and buttons for handheld screens. This looks like a Steam Deck, so Auto turns it on.
+Move around Quota with a gamepad.
+Browse the creatures, moons, items and cosmetics in a modpack. Turned on per modpack when you want it.
+Keep Quota up to date
+Check for a new version when Quota starts.
+Bring over what you already have, or start fresh.
+From r2modman or the Thunderstore Mod Manager
+{0} mods, {s}, used {s}
+No r2modman or Thunderstore Mod Manager modpacks on this computer.
+Quota downloads the same mod versions and copies the settings. Your r2modman files aren’t changed.
+From a Quota backup
+Moving from another computer?
+Pick the .quotabackup file you saved there.
+Choose backup
+Choose another
+<0> from {s}
+Restored with your settings, custom mods and presets when you finish.
+Starting fresh
+Get the Default modpack ready
+Installs BepInEx, the loader every mod needs.
+All set
+When you finish, Quota will:
+Everything is ready. Find mods under Browse, or follow a modpack your crew shared.
+Bring over {0} modpack from r2modman
+Bring over {0} modpacks from r2modman
+Restore {0} modpacks from your backup
+Install BepInEx into Default
+You can run this setup again from Settings.
+Show me around with a short tour
+Bringing over your modpacks…
+Brought over {s}
+Restoring your backup…
+just now
+{0} min ago
+{0} h ago
+{0} days ago
+{0} months ago
+{0} years ago
+today
+{0}d
+{0}mo
+{0}y
+{0}k
+{0}M
+{0} KB
+{0} MB
+{0} GB
+Lethal Company found
+Not now
+Install BepInEx
+Quota couldn’t find Lethal Company. You can choose the game folder in Settings.
+Install the BepInEx loader into your first modpack anyway?
+Version <0> in <1>.
+Your first modpack, <0>, is ready. Mods need the BepInEx loader, so install it now?
+History and rollback
+Compare with another list
+OK
+Yes
+{0} mods have no release since {1} came out: {s}. Most still work — check them if something breaks.
+Plugin "{s}" failed to load — missing: {s} (from last game session)
+{s} expects code that doesn’t exist in your game or in one of its libraries ({s}). It was most likely made for another game version, or a library it relies on changed. Updating usually fixes it. If your game is on an older version, try an older release of the mod.
+{0} B
+Modpack
+custom mod
+from Nexus Mods
+installed from a file

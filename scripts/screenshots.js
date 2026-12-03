@@ -11,6 +11,13 @@ fs.mkdirSync(out, { recursive: true });
 const ud = process.env.QUOTA_USERDATA;
 fs.mkdirSync(ud, { recursive: true });
 fs.writeFileSync(path.join(ud, 'settings.json'), JSON.stringify({ firstRun: false, nexusApiKey: 'demo-key', activeProfile: 'Friday Night Crew' }));
+// a fake r2modman install with two modpacks, for the setup screenshots
+process.env.QUOTA_R2_DIR = path.join(ud, 'r2modman-profiles');
+for (const [pn, mods] of [['Weekend Lobby', [['BepInEx-BepInExPack', '5.4.2100'], ['Sparrow-BiggerCrew', '3.1.0'], ['Quartermaster-ShipLoot', '1.1.0'], ['Thumper-HUDRework', '1.6.2']]], ['Solo Scrap Runs', [['BepInEx-BepInExPack', '5.4.2100'], ['Quartermaster-ShipLoot', '1.1.0']]]]) {
+  const d = path.join(process.env.QUOTA_R2_DIR, pn); fs.mkdirSync(path.join(d, 'BepInEx', 'config'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'mods.yml'), mods.map(([n, v]) => { const [a, b, c] = v.split('.'); return `- manifestVersion: 1\n  name: ${n}\n  enabled: true\n  versionNumber:\n    major: ${a}\n    minor: ${b}\n    patch: ${c}\n`; }).join(''));
+}
+const ONLY = process.env.QUOTA_SHOTS || '';
 
 app.setName('Quota'); app.setVersion(require('../package.json').version);
 require('../src/main/main.js');
@@ -23,6 +30,66 @@ app.on('browser-window-created', (_e, win) => {
     win.setSize(1440, 900);
     const js = code => win.webContents.executeJavaScript(`(async()=>{${code}})()`);
     const shot = async name => { await wait(700); const img = await win.webContents.capturePage(); fs.writeFileSync(path.join(out, name + '.png'), img.toPNG()); console.log('shot', name); };
+    const close = () => js(`document.querySelectorAll('.modal-bg,.menu').forEach(m => m.remove())`);
+    async function newShots() {
+      const P = global.__quotaProfiles;
+      const go = v => js(`window.__quota.go('${v}')`);
+      const theme = t => js(`window.__quota.setSetting({theme:'${t}'})`);
+      await wait(2500); await theme('dark'); await close();
+      await js(`await window.quota.call('mods:setMeta','Sparrow-BiggerCrew',{note:'3.1.0 kicks late joiners. Keep 3.0.2 until it is fixed.',pinned:true}); await window.quota.call('mods:setMeta','Moonbase-ExtraMoons',{note:'Host sets the moon rotation in the config'})`);
+      await go('installed'); await wait(700); await shot('60-installed-who-needs-dark');
+      await js(`document.querySelector('[data-sf=everyone]').click()`); await wait(400); await shot('61-installed-everyone-dark');
+      await js(`document.querySelector('[data-sf=everyone]').click()`);
+      await js(`window.__quota.openDetail('Sparrow-BiggerCrew')`); await wait(700); await shot('62-mod-detail-note-pin-dark');
+      await js(`window.__quota.S.compareRef = await window.quota.call('modlist:fromProfile','v50 Speedrun'); window.__quota.go('compare')`); await wait(900); await shot('63-compare-crew-dark');
+      await js(`document.querySelector('.cmp-apply')?.remove()`);
+      // follow a crew's modpack
+      await go('profiles'); await wait(400);
+      js(`window.__quota.followDialog('https://thunderstore.io/c/lethal-company/p/Shipmates/Moon_Crawl_Crew/')`); await wait(500); await shot('64-follow-link-dark');
+      await js(`document.querySelector('.modal-bg .btn.primary').click()`); await wait(1500); await shot('65-follow-preview-dark');
+      await js(`document.querySelector('.modal-bg .btn.primary').click()`); await wait(4000); await close();
+      { const p = P.read('Moon Crawl Crew'); p.follow.version = '1.3.0'; P.write(p); P.uninstall('Moon Crawl Crew', 'Jester-LateJoin', {}); P.uninstall('Moon Crawl Crew', 'Thumper-HUDRework', {});
+        fs.writeFileSync(path.join(P.dir('Moon Crawl Crew'), 'BepInEx', 'config', 'Sparrow.BiggerCrew.cfg'), '[General]\nMaxPlayers = 8\n'); }
+      await js(`await window.quota.call('follow:check','Moon Crawl Crew',{force:true}); await window.quota.call('profiles:select','Friday Night Crew'); await window.__quota.refreshProfile()`);
+      await go('profiles'); await wait(800); await shot('66-modpacks-follow-update-dark');
+      js(`window.__quota.followReview('Moon Crawl Crew')`); await wait(1500); await shot('67-follow-review-dark'); await close();
+      // publish
+      js(`window.__quota.publishDialog('Friday Night Crew')`); await wait(1200); await shot('68-publish-dark'); await close();
+      // report and backup
+      js(`window.__quota.reportDialog()`); await wait(900); await js(`document.querySelector('#rp-what').value='The game freezes when we land on Cinder with the whole crew.'`); await shot('69-report-dark'); await close();
+      { const bk = require('../src/main/backup'); fs.writeFileSync(path.join(ud, 'old-pc.quotabackup'), bk.create({ profiles: P, settings: { theme: 'dark', accent: '#f2c12e', activeProfile: 'Friday Night Crew' }, customDir: path.join(ud, 'custom-mods'), presetsDir: path.join(ud, 'config-presets'), appVersion: '1.3.0' })); }
+      js(`window.__quota.restoreDialog(${JSON.stringify(path.join(ud, 'old-pc.quotabackup'))})`); await wait(1200); await shot('70-restore-backup-dark'); await close();
+      await go('settings'); await wait(500); await js(`document.querySelector('.body').scrollTop = 2000`); await wait(300); await shot('71-settings-backup-help-dark');
+      // setup
+      await js(`window.__quota.setupWizard({first:true})`); await wait(900); await shot('72-setup-language-dark');
+      for (const [i, n] of [[1, '73-setup-game'], [2, '74-setup-look'], [3, '75-setup-storage'], [4, '76-setup-comfort'], [5, '77-setup-modpacks'], [6, '78-setup-done']]) {
+        await js(`window.__setup.step=${i}; ${i === 6 ? "window.__setup.r2pick.add(0);" : ''} await window.__setup.render(); ${i === 5 ? "document.querySelector('[data-r2=\"0\"]').click()" : ''}`); await wait(800); await shot(n + '-dark');
+      }
+      await js(`window.__setup.step=2; await window.__setup.render()`); await theme('light'); await wait(500); await shot('79-setup-look-light'); await theme('dark');
+      await js(`document.querySelector('#setup')?.remove()`);
+      if (process.env.QUOTA_I18N_COLLECT === '1') { const keys = await js(`return [...(window.__i18nKeys||[])]`); fs.writeFileSync(path.join(out, '..', 'i18n-keys.json'), JSON.stringify(keys, null, 1)); console.log('i18n keys', keys.length); }
+    }
+    async function germanShots() {
+      const go = v => js(`window.__quota.go('${v}')`);
+      await js(`await window.__quota.setSetting({theme:'dark', language:'de'}); await window.quota.call('mods:setMeta','Sparrow-BiggerCrew',{note:'3.1.0 wirft Nachzügler raus. Bis zum Fix auf 3.0.2 bleiben.',pinned:true})`);
+      await js(`location.reload()`); await wait(3500); await close();
+      await go('installed'); await wait(800); await shot('80-de-installed-dark');
+      await js(`window.__quota.openDetail('Sparrow-BiggerCrew')`); await wait(800); await shot('81-de-mod-detail-dark');
+      await go('profiles'); await wait(700); await shot('82-de-modpacks-dark');
+      await js(`window.__quota.S.compareRef = await window.quota.call('modlist:fromProfile','v50 Speedrun'); window.__quota.go('compare')`); await wait(900); await shot('83-de-compare-dark');
+      await js(`document.querySelector('.cmp-apply')?.remove()`);
+      await go('troubleshoot'); await wait(900); await shot('84-de-troubleshoot-dark');
+      await go('settings'); await wait(600); await shot('85-de-settings-dark');
+      await js(`window.__quota.setupWizard({first:true})`); await wait(900); await shot('86-de-setup-dark');
+      await js(`window.__setup.step=5; await window.__setup.render()`); await wait(800); await shot('87-de-setup-modpacks-dark');
+      await js(`document.querySelector('#setup')?.remove()`);
+      js(`window.__quota.reportDialog()`); await wait(900); await shot('88-de-report-dark'); await close();
+      for (const [l, n] of [['ru', '89-ru-installed-dark'], ['fr', '90-fr-modpacks-dark']]) {
+        await js(`await window.__quota.setSetting({language:'${l}'})`); await js(`location.reload()`); await wait(3500); await close();
+        await go(l === 'ru' ? 'installed' : 'profiles'); await wait(800); await shot(n);
+      }
+      await js(`await window.__quota.setSetting({language:'auto'})`);
+    }
     try {
       await wait(1500);
       // Build a realistic profile
@@ -62,6 +129,8 @@ app.on('browser-window-created', (_e, win) => {
       const pdir = path.join(ud, 'profiles', 'Friday Night Crew', 'BepInEx');
       fs.writeFileSync(path.join(pdir, 'LogOutput.log'), DEMO_LOG);
       await js(`location.reload()`);
+      if (ONLY === 'new') { await newShots(); return app.exit(0); }
+      if (ONLY === 'de') { await germanShots(); return app.exit(0); }
       await wait(700); await shot('00-startup-dark');
       await wait(1800);
       const theme = t => js(`window.__quota.setSetting({theme:'${t}'})`);
@@ -187,6 +256,7 @@ app.on('browser-window-created', (_e, win) => {
       await js(`window.quota.call('console:popout')`); await wait(2200);
       const pop = BrowserWindow.getAllWindows().find(w => w !== win);
       if (pop) { pop.setSize(1100, 620); fs.appendFileSync(path.join(pdir, 'LogOutput.log'), '[Info   :  ExtraMoons] Landing sequence complete on Cinder\n[Warning:WeatherTweaks] Eclipsed + Flooded combo is experimental\n'); await wait(1500); const im = await pop.webContents.capturePage(); fs.writeFileSync(path.join(out, '24-console-popout.png'), im.toPNG()); console.log('shot 24-console-popout'); }
+      await newShots();
     } catch (e) { console.error('SCREENSHOT ERROR', e.stack || e); }
     app.exit(0);
   });

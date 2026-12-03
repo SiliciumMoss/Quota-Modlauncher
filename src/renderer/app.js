@@ -2,6 +2,7 @@
 import { mountConsole } from './console.js';
 import { initGamepad } from './gamepad.js';
 import * as sfx from './sounds.js';
+import { LANGS, initI18n, setLanguage } from './i18n.js';
 const api = (ch, ...a) => window.quota.call(ch, ...a);
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10,7 +11,8 @@ const num = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >
 const bytes = b => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : b >= 1e3 ? Math.round(b / 1e3) + ' KB' : b + ' B';
 const ago = d => { const s = (Date.now() - new Date(d).getTime()) / 1000; if (s < 90) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago'; if (s < 86400 * 45) return Math.round(s / 86400) + ' days ago'; if (s < 86400 * 600) return Math.round(s / 86400 / 30.4) + ' months ago'; return (s / 86400 / 365).toFixed(1).replace(/\.0$/, '') + ' years ago'; };
 const agoShort = d => { const s = (Date.now() - new Date(d).getTime()) / 86400e3; return s < 1 ? 'today' : s < 45 ? Math.round(s) + 'd' : s < 600 ? Math.round(s / 30.4) + 'mo' : (s / 365).toFixed(1).replace(/\.0$/, '') + 'y'; };
-const date = d => new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+const LOC = () => document.documentElement.lang || undefined;
+const date = d => new Date(d).toLocaleDateString(LOC(), { year: 'numeric', month: 'short', day: 'numeric' });
 const short = full => full.split('-').slice(1).join('-').replace(/_/g, ' ');
 const owner = full => full.split('-')[0];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : w.endsWith('y') ? '' : 's'}`.replace(/(\d+ )(\w+)y$/, (m, a, b) => n === 1 ? m : `${a}${b}ies`);
@@ -249,6 +251,15 @@ const header = (title, desc, actions = '') => `<div class="vh"><div><h1>${title}
 const searchBox = (id, ph, val) => `<div class="search">${ic('search')}<input type="search" id="${id}" placeholder="${esc(ph)}" value="${esc(val)}"></div>`;
 const emptyState = (title, text, action = '') => `<div class="empty"><div class="tape"></div><h2>${title}</h2><p>${text}</p>${action}</div>`;
 
+// ================= WHO NEEDS IT =================
+const SIDES = {
+  everyone: { label: 'Everyone', long: 'Everyone needs it', icon: 'share' },
+  host: { label: 'Host only', long: 'Only the host needs it', icon: 'shield' },
+  client: { label: 'Just you', long: 'Only changes your game', icon: 'eye' },
+  unknown: { label: 'Not labelled', long: 'Not labelled', icon: 'info' },
+};
+const sideChip = (side, why) => side && side !== 'unknown' ? `<span class="side s-${side}" title="${esc(why || SIDES[side].long)}">${esc(SIDES[side].label)}</span>` : '';
+
 // ================= INSTALLED =================
 VIEWS.installed = async () => {
   await refreshProfile();
@@ -259,7 +270,9 @@ VIEWS.installed = async () => {
     `${updates.length ? `<button class="btn primary" id="upd-all">${ic('up')}Update ${updates.length === 1 ? '1 mod' : 'all ' + updates.length}</button>` : ''}
      <button class="btn" id="btn-local">${ic('file')}Install from file</button>
      <button class="btn icon" id="btn-more" title="More">${ic('more')}</button>`) +
-    (p.mods.length ? `<div class="bar">${searchBox('inst-q', 'Filter installed mods', S.installedFilter)}<div class="grow"></div>
+    (p.mods.length ? `<div class="bar">${searchBox('inst-q', 'Filter installed mods', S.installedFilter)}
+      <div class="side-filter" role="group" aria-label="Who needs it">${['everyone', 'host', 'client'].map(k => { const n = p.mods.filter(m => m.source !== 'tool' && !m.isDependency && m.side === k).length; return `<button data-sf="${k}" class="side s-${k} ${S.sideFilter === k ? 'on' : ''}" title="${esc(SIDES[k].long)}. Click to show only these.">${esc(SIDES[k].label)} <b>${n}</b></button>`; }).join('')}</div>
+      <div class="grow"></div>
       <div class="summary"><div><b>${mods.length}</b><span>mods</span></div><div><b>${deps.length}</b><span>libraries</span></div><div class="${updates.length ? 'warn' : ''}"><b>${updates.length}</b><span>outdated</span></div><div><b>${p.mods.filter(m => !m.enabled).length}</b><span>disabled</span></div></div></div>` : '') +
     `<div class="body" id="inst-body"></div>`;
   $('#btn-local').onclick = async () => { const r = await busy('Installing from file…', () => api('mods:importLocal')); if (r) { toast(`Installed ${short(r)}`, 'ok'); VIEWS.installed(); } };
@@ -271,6 +284,7 @@ VIEWS.installed = async () => {
   ]);
   if ($('#upd-all')) $('#upd-all').onclick = () => whatsNewDialog(updates.map(m => ({ full_name: m.full_name, from: m.version, to: m.update })));
   if ($('#inst-q')) $('#inst-q').oninput = e => { S.installedFilter = e.target.value; drawInstalled(); };
+  $$('[data-sf]').forEach(b => b.onclick = () => { S.sideFilter = S.sideFilter === b.dataset.sf ? '' : b.dataset.sf; $$('[data-sf]').forEach(x => x.classList.toggle('on', x.dataset.sf === S.sideFilter)); drawInstalled(); });
   drawInstalled();
 };
 
@@ -279,10 +293,11 @@ function modRow(m) {
     ${m.source === 'custom' && !m.icon ? `<div class="thumb ph cu-ph">${ic('wrench')}</div>` : img(m.icon)}
     <div class="r-main">
       <div class="r-name"><strong>${esc(short(m.full_name))}</strong><em>${esc(owner(m.full_name))}</em>
-        ${m.deprecated ? '<span class="pill bad">Deprecated</span>' : ''}${m.source === 'nexus' ? '<span class="pill">Nexus</span>' : m.source === 'local' ? '<span class="pill">Local file</span>' : m.source === 'custom' ? `<span class="pill custom" title="${m.basedOn ? 'Based on ' + esc(m.basedOn.id) + ' ' + esc(m.basedOn.version) : 'Custom mod'}">Custom</span>` : ''}${!m.enabled ? '<span class="pill">Disabled</span>' : ''}</div>
+        ${m.deprecated ? '<span class="pill bad">Deprecated</span>' : ''}${m.source === 'nexus' ? '<span class="pill">Nexus</span>' : m.source === 'local' ? '<span class="pill">Local file</span>' : m.source === 'custom' ? `<span class="pill custom" title="${m.basedOn ? 'Based on ' + esc(m.basedOn.id) + ' ' + esc(m.basedOn.version) : 'Custom mod'}">Custom</span>` : ''}${!m.enabled ? '<span class="pill">Disabled</span>' : ''}${m.isDependency ? '' : sideChip(m.side, m.sideWhy)}</div>
       <div class="r-desc">${esc(m.description || '')}</div>
+      ${m.note ? `<div class="r-note" title="Your note">${ic('edit')}<span data-notr>${esc(m.note)}</span></div>` : ''}
     </div>
-    <div class="r-ver">${m.update ? `<button class="upd" data-upd="${esc(m.full_name)}" title="Update to ${esc(m.update)}">${ic('up')}${esc(m.update)}</button><div class="faint">${esc(m.version)} installed</div>` : esc(m.version)}</div>
+    <div class="r-ver">${m.update ? `<button class="upd" data-upd="${esc(m.full_name)}" title="Update to ${esc(m.update)}">${ic('up')}${esc(m.update)}</button><div class="faint">${esc(m.version)} installed</div>` : m.pinned ? `<span class="pinned" title="${m.pinnedUpdate ? `${esc(m.pinnedUpdate)} is available, but you chose to keep this version` : 'You chose to keep this version'}">${ic('lock')}${esc(m.version)}</span><div class="faint">${m.pinnedUpdate ? `${esc(m.pinnedUpdate)} skipped` : 'Kept at this version'}</div>` : esc(m.version)}</div>
     <input type="checkbox" class="toggle" data-tog="${esc(m.full_name)}" ${m.enabled ? 'checked' : ''} title="${m.enabled ? 'Disable' : 'Enable'}" aria-label="Enabled">
     <button class="btn sm icon quiet r-menu" data-menu="${esc(m.full_name)}" title="More">${ic('more')}</button>
   </div>`;
@@ -298,7 +313,7 @@ function drawInstalled() {
     return;
   }
   const q = S.installedFilter.toLowerCase();
-  const match = m => !q || m.full_name.toLowerCase().includes(q) || (m.description || '').toLowerCase().includes(q);
+  const match = m => (!q || m.full_name.toLowerCase().includes(q) || (m.description || '').toLowerCase().includes(q) || (m.note || '').toLowerCase().includes(q)) && (!S.sideFilter || (m.side === S.sideFilter && !m.isDependency));
   const sorter = (a, b) => (!!b.update - !!a.update) || short(a.full_name).localeCompare(short(b.full_name));
   const mods = S.profile.mods.filter(m => !m.isDependency && m.source !== 'tool' && match(m)).sort(sorter);
   const deps = S.profile.mods.filter(m => m.isDependency && m.source !== 'tool' && match(m)).sort(sorter);
@@ -320,6 +335,8 @@ function drawInstalled() {
       { label: 'Details', icon: 'info', run: () => openDetail(m.full_name) },
       ...(m.update ? [{ label: `Update to ${m.update}`, icon: 'up', run: () => whatsNewDialog([{ full_name: m.full_name, from: m.version, to: m.update }]) }] : []),
       ...(m.url ? [{ label: 'Open mod page', icon: 'external', run: () => api('app:openExternal', m.url) }] : []),
+      { label: m.pinned ? 'Allow updates again' : 'Don’t update this mod', icon: 'lock', run: () => setPin(m, !m.pinned) },
+      { label: m.note ? 'Edit note' : 'Add a note', icon: 'edit', run: () => noteDialog(m) },
       { label: 'Export for editing', icon: 'kit', run: () => exportForEdit(m.full_name) },
       { label: 'Edit config', icon: 'sliders', run: () => { S.cfg.file = null; S.cfg.hint = owner(m.full_name) + '.' + m.full_name.split('-').slice(1).join('-'); go('config'); } },
       'sep',
@@ -446,7 +463,8 @@ async function openDetail(full) {
   const vSel = inst ? inst.version : d && d.lockedVersion;
   const deps = d ? d.versions[0].deps : (inst && inst.deps) || [];
   let status = '';
-  if (inst && inst.update) status = `<div class="d-status upd">${ic('up')}<span>Version ${esc(inst.update)} is available. You have ${esc(inst.version)}.</span></div>`;
+  if (inst && inst.pinned) status = `<div class="d-status">${ic('lock')}<span>You’re keeping version ${esc(inst.version)}${inst.pinnedUpdate ? `. ${esc(inst.pinnedUpdate)} is available, but Quota won’t update it until you allow updates again` : ''}.</span></div>`;
+  else if (inst && inst.update) status = `<div class="d-status upd">${ic('up')}<span>Version ${esc(inst.update)} is available. You have ${esc(inst.version)}.</span></div>`;
   else if (inst) status = `<div class="d-status ok">${ic('check')}<span>Installed${inst.enabled ? '' : ' but disabled'}, version ${esc(inst.version)}.</span></div>`;
   else if (d && d.lockedVersion !== d.latest) status = `<div class="d-status">${ic('lock')}<span>${esc(d.lockedVersion)} is the newest release for game ${esc(S.profile.targetVersion)}. The latest is ${esc(d.latest)}.</span></div>`;
   dr.innerHTML = `
@@ -455,13 +473,18 @@ async function openDetail(full) {
         <div class="cats">${d ? d.categories.map(c => `<span class="pill">${esc(c)}</span>`).join('') : ''}${d && d.deprecated ? '<span class="pill bad">Deprecated</span>' : ''}</div></div>
       <button class="btn sm icon quiet d-close" id="dr-x" title="Close">${ic('x')}</button></div>
     <div class="d-act">
-      ${d ? `<select id="dr-ver" aria-label="Version">${d.versions.map(v => `<option value="${esc(v.v)}" ${vSel === v.v ? 'selected' : ''}>${esc(v.v)} (${new Date(v.date).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })})</option>`).join('')}</select>
+      ${d ? `<select id="dr-ver" aria-label="Version">${d.versions.map(v => `<option value="${esc(v.v)}" ${vSel === v.v ? 'selected' : ''}>${esc(v.v)} (${new Date(v.date).toLocaleDateString(LOC(), { month: 'short', year: 'numeric' })})</option>`).join('')}</select>
         <button class="btn primary" id="dr-install">${inst ? 'Switch version' : `${ic('download')}Install`}</button>` : ''}
       ${inst ? `<button class="btn icon" id="dr-kit" title="Export for editing">${ic('kit')}</button><button class="btn icon danger" id="dr-remove" title="Uninstall">${ic('trash')}</button>` : ''}
       ${d && d.url ? `<button class="btn icon" id="dr-web" title="Open on Thunderstore">${ic('external')}</button>` : ''}
     </div>
     <div class="d-body">
       ${status}
+      ${(inst || d) && ((inst && inst.side) || (d && d.side)) !== 'unknown' ? `<div class="d-side">${sideChip((inst && inst.side) || d.side)}<span>${esc((inst && inst.sideWhy) || d.sideWhy)}</span></div>` : ''}
+      ${inst ? `<div class="d-mine">
+        <label class="field"><span>Your note</span><textarea id="dr-note" rows="2" placeholder="Why it’s here, which version works, anything to remember" data-notr>${esc(inst.note || '')}</textarea></label>
+        <label class="check"><input type="checkbox" id="dr-pin" ${inst.pinned ? 'checked' : ''}> Don’t update this mod, keep version ${esc(inst.version)}</label>
+      </div>` : ''}
       ${d ? `<div class="facts-grid"><div><b>${num(d.downloads)}</b><span>downloads</span></div><div><b>${num(d.rating)}</b><span>rating</span></div><div><b>${bytes(d.size)}</b><span>size</span></div></div>` : ''}
       ${deps.length ? `<div class="d-sec">Needs</div><ul class="deps">${deps.map(dep => { const n = dep.split('-').slice(0, -1).join('-'); const have = instNames.get(n); return `<li class="${have ? 'have' : 'miss'}">${ic(have ? 'check' : 'download')}<span>${esc(short(n))}</span><small>${have ? esc(have.version) : esc(dep.split('-').pop()) + ' or newer'}</small></li>`; }).join('')}</ul>` : ''}
       <div class="tabs"><button class="on" data-tab="readme">Readme</button><button data-tab="changelog">Changelog</button><button data-tab="versions">Versions</button></div>
@@ -472,6 +495,8 @@ async function openDetail(full) {
   if ($('#dr-remove')) $('#dr-remove').onclick = () => uninstall(full);
   if ($('#dr-kit')) $('#dr-kit').onclick = () => exportForEdit(full);
   if ($('#dr-web')) $('#dr-web').onclick = () => api('app:openExternal', d.url);
+  if ($('#dr-note')) $('#dr-note').onchange = async e => { await api('mods:setMeta', full, { note: e.target.value }); await refreshProfile(); if (S.view === 'installed') drawInstalled(); toast('Note saved', 'ok'); };
+  if ($('#dr-pin')) $('#dr-pin').onchange = e => setPin(inst, e.target.checked, true);
   const tab = async name => {
     $$('.tabs button', dr).forEach(b => b.classList.toggle('on', b.dataset.tab === name));
     const box = $('#dr-tab');
@@ -554,7 +579,7 @@ async function nexusInstall(modId, link = {}) {
 VIEWS.profiles = async () => {
   const list = await api('profiles:list');
   $('#main').innerHTML = header('Modpacks', 'Each modpack is its own set of mods, configs and cover. Share one with your crew as a file or a code, and compare two to see what differs.',
-    `<button class="btn" id="pf-compare">${ic('compare')}Compare</button><button class="btn" id="pf-code">${ic('download')}Import code</button><button class="btn" id="pf-file">${ic('file')}Import file</button>`) +
+    `<button class="btn" id="pf-compare">${ic('compare')}Compare</button><button class="btn" id="pf-follow" title="Stay in sync with a modpack your crew keeps on Thunderstore or behind a link">${ic('refresh')}Follow a modpack</button><button class="btn" id="pf-code">${ic('download')}Import code</button><button class="btn" id="pf-file">${ic('file')}Import file</button>`) +
     `<div class="body"><div class="packs">${list.map(p => `
       <div class="pack ${p.name === S.profile.name ? 'active' : ''} ${p.cover ? 'has-cover' : ''}">
         ${p.cover ? `<div class="pack-cover" style="background-image:url('${p.cover}')"></div>` : ''}
@@ -564,6 +589,10 @@ VIEWS.profiles = async () => {
           ${p.icons.length && !p.cover ? `<div class="mosaic">${p.icons.slice(0, 6).map(u => u ? `<img src="${esc(u)}" alt="">` : '<span></span>').join('')}</div>` : ''}
         </div>
         ${p.notes ? `<div class="note">${esc(p.notes)}</div>` : ''}
+        ${p.follow ? `<div class="follow-line ${p.follow.available ? 'has-upd' : ''}">${ic(p.follow.available ? 'up' : 'refresh')}<span>${p.follow.available
+          ? `<b>${p.follow.available.changes ? plural(p.follow.available.changes, 'change') : 'New settings'}${p.follow.available.configs && p.follow.available.changes ? ` and ${plural(p.follow.available.configs, 'settings file')}` : ''}</b> from ${esc(p.follow.label)}`
+          : `Following <b>${esc(p.follow.label)}</b>${p.follow.by ? ` by ${esc(p.follow.by)}` : ''}, checked ${ago(p.follow.checkedAt)}`}</span>${p.follow.available ? `<button class="btn sm primary" data-fupd="${esc(p.name)}">Review</button>` : `<button class="btn sm quiet" data-fchk="${esc(p.name)}">Check now</button>`}</div>` : ''}
+        ${p.published ? `<div class="pub-line">${ic('upload')}<span>On Thunderstore as <b>${esc(p.published.team)}/${esc(p.published.name)}</b> ${esc(p.published.version)}</span><button class="btn sm quiet" data-pub-open="${esc(p.published.url)}" title="Open on Thunderstore">${ic('external')}</button></div>` : ''}
         <div class="row-act">
           ${p.name === S.profile.name ? '<span class="pill accent">In use</span>' : `<button class="btn sm primary" data-sel="${esc(p.name)}">Use this modpack</button>`}
           <button class="btn sm" data-share="${esc(p.name)}">${ic('share')}Share</button>
@@ -577,6 +606,10 @@ VIEWS.profiles = async () => {
   const withPack = async (name, fn) => { if (name !== S.profile.name) { await api('profiles:select', name); await refreshProfile(); } return fn(); };
   $('#pf-new').onclick = newProfileDialog;
   $('#pf-compare').onclick = () => { S.compareRef = null; go('compare'); };
+  $('#pf-follow').onclick = () => followDialog();
+  $$('[data-fupd]').forEach(b => b.onclick = () => followReview(b.dataset.fupd));
+  $$('[data-fchk]').forEach(b => b.onclick = async () => { const r = await busy('Checking for changes…', () => api('follow:check', b.dataset.fchk, { force: true })); const a = r[0] && r[0].available; if (a) followReview(b.dataset.fchk); else { toast('Already up to date with the crew', 'ok'); VIEWS.profiles(); } refreshFollowBadge(); });
+  $$('[data-pub-open]').forEach(b => b.onclick = () => api('app:openExternal', b.dataset.pubOpen));
   $('#pf-code').onclick = importCodeDialog;
   $('#pf-file').onclick = async () => { const prev = await api('pack:pickFile'); if (prev) importPreview(prev); };
   $$('[data-sel]').forEach(b => b.onclick = async () => { await api('profiles:select', b.dataset.sel); await refreshProfile(); refreshCompatBadge(); VIEWS.profiles(); toast(`Now using ${b.dataset.sel}`); });
@@ -589,6 +622,10 @@ VIEWS.profiles = async () => {
       { label: 'Edit details', icon: 'edit', run: () => editProfileDialog(name) },
       { label: 'Set cover image', icon: 'image', run: async () => { if (await api('profiles:setCover', name)) { toast('Cover updated', 'ok'); VIEWS.profiles(); } } },
       ...(list.find(x => x.name === name).cover ? [{ label: 'Remove cover', icon: 'x', run: async () => { await api('profiles:removeCover', name); VIEWS.profiles(); } }] : []),
+      'sep',
+      { label: 'Publish to Thunderstore', icon: 'upload', run: () => publishDialog(name) },
+      ...(list.find(x => x.name === name).published ? [{ label: 'Copy Thunderstore link', icon: 'copy', run: () => { navigator.clipboard.writeText(list.find(x => x.name === name).published.url); toast('Link copied. Friends can paste it into Follow a modpack.', 'ok'); } }] : []),
+      ...(list.find(x => x.name === name).follow ? [{ label: 'Check the crew’s modpack now', icon: 'refresh', run: () => $(`[data-fchk="${CSS.escape(name)}"],[data-fupd="${CSS.escape(name)}"]`)?.click() }, { label: 'Stop following', icon: 'x', run: async () => { if (await confirmBox(`Stop following ${list.find(x => x.name === name).follow.label}?`, 'Your modpack stays as it is. Quota just stops checking for the crew’s changes.', 'Stop following')) { await api('follow:stop', name); refreshFollowBadge(); VIEWS.profiles(); } } }] : []),
       'sep',
       { label: 'Save as modpack file', icon: 'upload', run: async () => { const f = await api('pack:exportQuota', name); if (f) toast(`Saved ${f.split(/[\\/]/).pop()}`, 'ok'); } },
       { label: 'Export modlist', icon: 'doc', run: () => exportModlistDialog(name) },
@@ -773,7 +810,7 @@ VIEWS.compare = async () => {
       <input type="checkbox" data-ci="${i}" ${c.kind === 'remove' && c.library ? '' : 'checked'}>
       <span class="cmp-sign">${ic(KIND[c.kind].icon)}</span>
       ${img(c.icon)}
-      <span class="r-main"><span class="r-name"><strong>${esc(short(c.id))}</strong><em>${esc(owner(c.id))}</em>${c.library ? '<span class="pill">Library</span>' : ''}${c.custom ? `<span class="pill custom">Custom</span>${c.kind !== 'remove' && !c.inLibrary ? '<span class="pill warn">Not on this computer</span>' : ''}${c.mismatch ? '<span class="pill warn">Different build</span>' : ''}` : c.kind === 'add' && !c.known ? '<span class="pill warn">Not on Thunderstore</span>' : ''}</span></span>
+      <span class="r-main"><span class="r-name"><strong>${esc(short(c.id))}</strong><em>${esc(owner(c.id))}</em>${c.library ? '<span class="pill">Library</span>' : sideChip(c.side)}${c.custom ? `<span class="pill custom">Custom</span>${c.kind !== 'remove' && !c.inLibrary ? '<span class="pill warn">Not on this computer</span>' : ''}${c.mismatch ? '<span class="pill warn">Different build</span>' : ''}` : c.kind === 'add' && !c.known ? '<span class="pill warn">Not on Thunderstore</span>' : ''}</span></span>
       <span class="cmp-what">${esc(KIND[c.kind].verb(c))}</span>
     </label>`;
   const groups = ['add', 'remove', 'version', 'state'].map(k => {
@@ -790,6 +827,7 @@ VIEWS.compare = async () => {
       <div class="cmp-stats"><div><b>${counts('add')}</b><span>missing</span></div><div><b>${counts('remove')}</b><span>extra</span></div><div><b>${counts('version')}</b><span>versions</span></div><div><b>${counts('state')}</b><span>on/off</span></div><div><b>${d.same}</b><span>identical</span></div></div>
     </div>
     ${versionNote}
+    ${d.blocking ? `<div class="callout warn">${ic('warn')}<div><b>${d.blocking === 1 ? 'One difference is' : d.blocking + ' differences are'} in mods everyone needs</b><span>Until these match, you probably can’t play together. Differences in host-only and client-side mods are fine.</span></div></div>` : d.changes.length ? `<div class="callout">${ic('check')}<div><b>Nothing here should stop you playing together</b><span>None of the differences are in mods marked as needed by everyone. Mods that aren’t labelled can still matter.</span></div></div>` : ''}
     ${groups}`;
   $('#main').insertAdjacentHTML('beforeend', `<div class="cmp-apply"><div><b id="cm-n"></b><span class="faint" id="cm-sub">Libraries are only removed if you tick them.</span></div>
       <button class="btn quiet" id="cm-none">Untick all</button><button class="btn" id="cm-copy">${ic('copy')}Copy differences</button><button class="btn primary" id="cm-apply">Make ${esc(S.profile.name)} match</button></div>`);
@@ -1065,7 +1103,7 @@ VIEWS.history = async () => {
     return `<div class="tl-item ${i === 0 ? 'latest' : ''}">
       <div class="tl-dot"></div>
       <div class="tl-card">
-        <div class="tl-top"><div><div class="tl-title">${esc(s.reason)}</div><div class="faint">${new Date(s.at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, ${ago(s.at)}</div></div>
+        <div class="tl-top"><div><div class="tl-title">${esc(s.reason)}</div><div class="faint">${new Date(s.at).toLocaleString(LOC(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, ${ago(s.at)}</div></div>
           <div class="mosaic sm">${s.icons.map(u => u ? `<img src="${esc(u)}" alt="">` : '<span></span>').join('')}</div></div>
         <div class="tl-meta"><span>${plural(s.modCount, 'mod')}${s.total > s.modCount ? ` and ${plural(s.total - s.modCount, 'library')}` : ''}</span>${s.hasConfig ? '<span>configs saved</span>' : ''}
           <span class="${changes ? 'w' : ''}">${changes ? `Since then: ${[since.added && `${since.added} added`, since.removed && `${since.removed} removed`, since.changed && `${since.changed} changed`].filter(Boolean).join(', ')}` : 'Same as now'}</span></div>
@@ -1099,8 +1137,9 @@ VIEWS.troubleshoot = async () => {
   const bis = await api('bisect:state');
   if (bis && !bis.finished) S.tsTab = 'bisect';
   $('#main').innerHTML = header('Troubleshoot', 'Work out what went wrong in your last game, or let Quota find the mod that breaks it.',
-    `<div class="seg"><button data-ts="session" class="${S.tsTab === 'session' ? 'on' : ''}">${ic('bug')}What went wrong</button><button data-ts="bisect" class="${S.tsTab === 'bisect' ? 'on' : ''}">${ic('split')}Find the broken mod</button></div>`) + `<div class="body" id="ts-body"><div class="boot">Reading the log…</div></div>`;
+    `<div class="seg"><button data-ts="session" class="${S.tsTab === 'session' ? 'on' : ''}">${ic('bug')}What went wrong</button><button data-ts="bisect" class="${S.tsTab === 'bisect' ? 'on' : ''}">${ic('split')}Find the broken mod</button></div><button class="btn" id="ts-report">${ic('upload')}Report a problem</button>`) + `<div class="body" id="ts-body"><div class="boot">Reading the log…</div></div>`;
   $$('[data-ts]').forEach(b => b.onclick = () => { S.tsTab = b.dataset.ts; VIEWS.troubleshoot(); });
+  $('#ts-report').onclick = reportDialog;
   if (S.tsTab === 'bisect') return drawBisect(bis);
   const r = await api('crash:analyze');
   const body = $('#ts-body');
@@ -1473,13 +1512,14 @@ VIEWS.settings = async () => {
   const themeBtn = (v, label, a, b) => `<button data-tp="${v}" class="${(s.theme || 'system') === v ? 'on' : ''}"><div class="sw"><i style="background:${a}"></i><i style="background:${b}"></i><i style="background:var(--accent);flex:.35"></i></div>${label}</button>`;
   $('#main').innerHTML = header('Settings', '') + `<div class="body"><div class="settings">
     <section class="s-sec"><h2>Appearance</h2>
+      ${row('Language', 'Mod names and descriptions stay as their authors wrote them.', `<select id="lang-sel" data-notr>${LANGS.map(([c, n, en]) => `<option value="${c}" ${(s.language || 'auto') === c ? 'selected' : ''}>${esc(n)}${en ? ` (${esc(en)})` : ''}</option>`).join('')}</select>`)}
       ${row('Theme', 'System switches between Steel and Concrete with your Windows setting.', `<div class="theme-pick">${THEMES.map(t => themeBtn(...t)).join('')}</div>`)}
       ${row('Highlight color', 'Used for buttons, selection and the Play button.', `<div class="accent-pick">${ACCENTS.map(([c, n]) => `<button data-ac="${c}" title="${n}" style="background:${c}" class="${(s.accent || '#f2c12e').toLowerCase() === c ? 'on' : ''}"></button>`).join('')}<input type="color" id="ac-custom" value="${esc(s.accent || '#f2c12e')}" title="Pick any color"></div>`)}
       ${row('Mod list density', '', `<div class="seg"><button data-dens="comfortable" class="${s.density !== 'compact' ? 'on' : ''}">Comfortable</button><button data-dens="compact" class="${s.density === 'compact' ? 'on' : ''}">Compact</button></div>`)}
       ${row('Interface sounds', 'Soft clicks and chimes as you use Quota.', `${tg('sounds')}<input type="range" id="vol" min="0" max="100" value="${Math.round((s.volume ?? 0.35) * 100)}" ${s.sounds === false ? 'disabled' : ''}><span class="faint" id="vol-n">${Math.round((s.volume ?? 0.35) * 100)}%</span>`)}
       ${row('Startup animation', '', tg('startupAnimation'))}
       ${row('Content tab', 'Shows the creatures, moons, items and cosmetics in a modpack. The helper mod is only added to a modpack when you turn it on there.', tg('contentTab'))}
-      ${row('Guided tour', 'See the quick introduction again.', `<button class="btn sm" id="tour-again">Show the tour</button>`)}
+      ${row('Setup and tour', 'Go through the first-time setup again, or see the quick introduction.', `<button class="btn sm" id="setup-again">Run setup</button><button class="btn sm quiet" id="tour-again">Show the tour</button>`)}
       ${row('Text size', '', `<select data-sel="uiScale">${[[0.9, 'Small'], [1, 'Default'], [1.1, 'Large'], [1.2, 'Larger']].map(([v, l]) => `<option value="${v}" ${+s.uiScale === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
     </section>
     <section class="s-sec"><h2>Game</h2>
@@ -1508,9 +1548,14 @@ VIEWS.settings = async () => {
       ${folder('cache', 'Catalog cache', 'The Thunderstore mod list')}
       ${folder('logs', 'Quota logs', '')}
     </section>
+    <section class="s-sec"><h2>Backup</h2><p>Keep a copy of your modpacks, custom mods and settings, or move them to another computer.</p>
+      ${row('Back up everything', 'One small file. Mods are downloaded again when you restore.', `<button class="btn sm" id="bk-make">${ic('download')}Save a backup</button>`)}
+      ${row('Restore a backup', '', `<button class="btn sm" id="bk-restore">${ic('history')}Choose a backup file</button>`)}
+    </section>
     <section class="s-sec"><h2>Thunderstore</h2>
       ${row('Show adult content', '', tg('showNsfw'))}
       ${row('Show deprecated mods', 'Mods their authors no longer support', tg('showDeprecated'))}
+      ${row('Publishing', s.thunderstoreTokenSet ? `Publishing as ${esc(s.thunderstoreTeam || 'your team')}. The token is stored encrypted on this computer.` : 'To publish modpacks, add a service account token from your Thunderstore team.', `<input type="text" id="ts-team" placeholder="Team" value="${esc(s.thunderstoreTeam || '')}" style="width:130px"><input type="password" id="ts-token" placeholder="${s.thunderstoreTokenSet ? 'Token saved' : 'Paste token'}" autocomplete="off" style="width:170px"><button class="btn sm" id="ts-save">Save</button>${s.thunderstoreTokenSet ? `<button class="btn sm quiet" id="ts-forget">Forget</button>` : ''}`)}
       ${row('Catalog', S.catalog ? `${num(S.catalog.count)} mods, updated ${ago(S.catalog.fetchedAt)}` : 'Not loaded yet', `<button class="btn sm" id="cat-sync">${ic('refresh')}Update now</button>`)}
     </section>
     <section class="s-sec"><h2>Nexus Mods</h2>
@@ -1531,6 +1576,9 @@ VIEWS.settings = async () => {
       ${S.versions.map((v, i) => `<tr><td><input value="${esc(v.id)}" data-vi="${i}" data-vk="id"></td><td><input value="${esc(v.name)}" data-vi="${i}" data-vk="name"></td><td><input value="${esc(v.date)}" data-vi="${i}" data-vk="date"></td><td><input value="${esc(v.branch || '')}" data-vi="${i}" data-vk="branch"></td><td><button class="btn sm icon quiet" data-vdel="${i}" title="Remove">${ic('x')}</button></td></tr>`).join('')}</table>
       <div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" id="vt-add">${ic('plus')}Add version</button><button class="btn sm primary" id="vt-save">Save versions</button><button class="btn sm quiet" id="vt-reset">Restore defaults</button></div>
     </section>
+    <section class="s-sec"><h2>Help</h2>
+      ${row('Report a problem', 'Saves the logs and details someone needs to help you, in one file.', `<button class="btn sm" id="rp-open">${ic('bug')}Report a problem</button>`)}
+    </section>
     <p class="faint">Quota ${esc(S.info.version)}. Not affiliated with Zeekerss, Thunderstore, Nexus Mods or Valve.</p>
   </div></div>`;
   const save = setSetting;
@@ -1547,6 +1595,13 @@ VIEWS.settings = async () => {
   if (vol) { vol.oninput = () => { $('#vol-n').textContent = vol.value + '%'; sfx.setVolume(vol.value / 100); }; vol.onchange = async () => { await save({ volume: vol.value / 100 }); sfx.play('success'); }; }
   $$('[data-set="sounds"]').forEach(c => c.addEventListener('change', () => { if (vol) vol.disabled = !c.checked; }));
   if ($('#tour-again')) $('#tour-again').onclick = () => { go('installed'); setTimeout(() => startTour(0), 200); };
+  $('#setup-again').onclick = () => setupWizard();
+  $('#lang-sel').onchange = async e => { await save({ language: e.target.value }); applyLanguage(); };
+  $('#bk-make').onclick = backupDialog;
+  $('#bk-restore').onclick = () => restoreDialog();
+  $('#rp-open').onclick = reportDialog;
+  $('#ts-save').onclick = async () => { await api('ts:setToken', $('#ts-token').value.trim() || undefined, $('#ts-team').value.trim()); toast('Thunderstore account saved', 'ok'); VIEWS.settings(); };
+  if ($('#ts-forget')) $('#ts-forget').onclick = async () => { await api('ts:setToken', '', undefined); toast('Token removed from this computer'); VIEWS.settings(); };
   if ($('#up-check')) $('#up-check').onclick = async () => { const u = await checkForUpdate(true); if (u && u.newer) updateDialog(); };
   if ($('#up-rel')) $('#up-rel').onclick = () => api('app:openExternal', `https://github.com/${S.info.repo}/releases`);
   $$('[data-deck]').forEach(b => b.onclick = async () => { await save({ deckMode: b.dataset.deck }); $$('[data-deck]').forEach(x => x.classList.toggle('on', x === b)); });
@@ -1701,13 +1756,311 @@ document.addEventListener('click', e => {
 }, true);
 document.addEventListener('change', e => { if (e.target.matches('input.toggle, input[type=checkbox]')) sfx.play(e.target.checked ? 'on' : 'off'); }, true);
 
+// ================= NOTES AND PINS =================
+async function setPin(m, on) {
+  await api('mods:setMeta', m.full_name, { pinned: on });
+  await refreshProfile();
+  if (S.view === 'installed') VIEWS.installed();
+  if (S.selected === m.full_name) openDetail(m.full_name);
+  toast(on ? `Keeping ${short(m.full_name)} at ${m.version}. Update all will skip it.` : `${short(m.full_name)} will update again`, 'ok');
+}
+async function noteDialog(m) {
+  const r = await modal({ title: `Note for ${short(m.full_name)}`, body: `
+    <label class="field"><span>Note</span><textarea id="nd" rows="4" maxlength="500" placeholder="For example: 1.8.0 breaks with TerminalPlus, keep this version" data-notr>${esc(m.note || '')}</textarea><small>Notes travel with modpack files and backups, so your crew sees them too.</small></label>`,
+    buttons: [{ label: 'Cancel', value: null, quiet: true }, ...(m.note ? [{ label: 'Remove note', value: '' }] : []), { label: 'Save note', primary: true, value: bg => $('#nd', bg).value }] });
+  if (r === null) return;
+  await api('mods:setMeta', m.full_name, { note: r });
+  await refreshProfile();
+  if (S.view === 'installed') drawInstalled();
+  toast(r.trim() ? 'Note saved' : 'Note removed', 'ok');
+}
+
+// ================= FOLLOW A CREW'S MODPACK =================
+async function refreshFollowBadge() {
+  const list = await api('profiles:list').catch(() => []);
+  const n = list.filter(p => p.follow && p.follow.available).length;
+  $('#nav-profiles-count').textContent = n || '';
+  return n;
+}
+async function followDialog(prefill = '') {
+  const input = await modal({ title: 'Follow a modpack', body: `
+    <p>Paste the link your crew shared. Quota sets up the modpack, then checks it now and then. When the host changes something, you see what changed and update with one click.</p>
+    <label class="field"><span>Link</span><input type="text" id="fl-in" value="${esc(prefill)}" placeholder="https://thunderstore.io/c/lethal-company/p/Team/Modpack/"></label>
+    <div class="hint-grid">
+      <div>${ic('upload')}<span><b>A Thunderstore modpack</b><small>The page link, or its name like Team-Modpack. Updates arrive when the host publishes a new version.</small></span></div>
+      <div>${ic('file')}<span><b>A modpack file online</b><small>A link to a .quotapack, .r2z or modlist file. Dropbox, Google Drive and GitHub links work. Updates arrive when the file changes.</small></span></div>
+    </div>`,
+    buttons: [{ label: 'Cancel', value: null, quiet: true }, { label: 'Look it up', primary: true, value: bg => $('#fl-in', bg).value.trim() || null }],
+    onMount: (bg, close) => $('#fl-in', bg).addEventListener('keydown', e => e.key === 'Enter' && close($('#fl-in', bg).value.trim() || null)) });
+  if (!input) return;
+  let prev;
+  try { prev = await busy('Looking up the modpack…', () => api('follow:preview', input)); } catch { return followDialog(input); }
+  const known = prev.mods.filter(m => m.known), unknown = prev.mods.filter(m => !m.known);
+  const everyone = prev.mods.filter(m => m.side === 'everyone').length;
+  const name = await modal({ title: `Follow ${prev.label}?`, wide: true, body: `
+    ${prev.cover ? `<div class="imp-cover" style="background-image:url('${prev.cover}')"></div>` : ''}
+    <label class="field"><span>Save as</span><input type="text" id="fl-name" value="${esc(prev.label)}"></label>
+    <p>${prev.by ? `From <b>${esc(prev.by)}</b>. ` : ''}${plural(prev.mods.length, 'mod')}${prev.version ? `, version ${esc(prev.version)}` : ''}${prev.configs ? `, with the host’s settings for ${plural(prev.configs, 'mod')}` : ''}.${everyone ? ` ${everyone} of them every player needs.` : ''}</p>
+    <div class="plan">${prev.mods.map(m => `<div>${img(m.icon, '')}<span>${esc(short(m.id))}</span>${sideChip(m.side)}${!m.known ? '<small style="color:var(--warn)">not on Thunderstore</small>' : ''}<span class="v">${esc(m.version)}</span></div>`).join('')}</div>
+    ${unknown.length ? `<p style="color:var(--warn)">${unknown.length === 1 ? 'One mod isn’t' : unknown.length + ' mods aren’t'} on Thunderstore and will need to be added by hand.</p>` : ''}`,
+    buttons: [{ label: 'Cancel', value: null, quiet: true }, { label: `Follow and download ${known.length}`, primary: true, value: bg => $('#fl-name', bg).value.trim() || prev.label }] });
+  if (!name) return;
+  const res = await busy('Setting up the modpack…', () => api('follow:create', prev.src, name));
+  toast(`Following ${prev.label}. Quota will let you know when it changes.`, 'ok');
+  await refreshProfile(); refreshCompatBadge(); refreshCustomBadge();
+  if (res.manual.length) await modal({ title: 'A few mods need you', body: `<p>These came from outside Thunderstore, so Quota can’t download them:</p><div class="plan">${res.manual.map(m => `<div><span>${esc(short(m.id))}</span><span class="v">${esc(m.source)}</span></div>`).join('')}</div>` });
+  go('installed');
+}
+async function followReview(name) {
+  let r;
+  try { r = (await busy('Checking the crew’s modpack…', () => api('follow:check', name, { force: true })))[0]; } catch { return; }
+  if (!r || (!r.diff.changes.length && !r.configs.length)) { toast('Already up to date with the crew', 'ok'); refreshFollowBadge(); if (S.view === 'profiles') VIEWS.profiles(); return; }
+  const d = r.diff;
+  const row = (c, i) => `<label class="cmp-row ${c.kind}"><input type="checkbox" data-fc="${i}" ${c.kind === 'remove' && c.library ? '' : 'checked'}><span class="cmp-sign">${ic(KIND[c.kind].icon)}</span>${img(c.icon)}
+    <span class="r-main"><span class="r-name"><strong>${esc(short(c.id))}</strong><em>${esc(owner(c.id))}</em>${c.library ? '<span class="pill">Library</span>' : sideChip(c.side)}</span></span><span class="cmp-what">${esc(KIND[c.kind].verb(c))}</span></label>`;
+  const res = await modal({ title: `What changed in ${r.label}`, wide: true, body: `
+    <p>The host changed the modpack since you last updated <b>${esc(name)}</b>. Untick anything you want to keep as it is.</p>
+    ${d.blocking ? `<div class="callout warn">${ic('warn')}<div><b>${d.blocking === 1 ? 'One change is' : d.blocking + ' changes are'} in mods everyone needs</b><span>Take these, or you may not be able to join the crew’s lobby.</span></div></div>` : ''}
+    ${d.changes.length ? `<div class="manifest follow-list">${d.changes.map(row).join('')}</div>` : '<p class="faint">No mod changes, only settings.</p>'}
+    ${r.configs.length ? `<p><label class="check"><input type="checkbox" id="fr-cfg" checked> Also take the host’s settings (${plural(r.configs.length, 'file')}). Your other settings files stay as they are.</label></p>` : ''}
+    <p class="faint">Quota saves a snapshot first, so you can undo this under History.</p>`,
+    buttons: [{ label: 'Not now', value: null, quiet: true }, { label: 'Update my modpack', primary: true, value: bg => ({ changes: $$('[data-fc]', bg).filter(c => c.checked).map(c => d.changes[+c.dataset.fc]), configs: $('#fr-cfg', bg) ? $('#fr-cfg', bg).checked : false }) }] });
+  if (!res) return;
+  const out = await busy('Updating your modpack…', () => api('follow:apply', name, res.changes, { configs: res.configs }));
+  toast(`${name} matches the crew again${out.missing.length ? `. Not on Thunderstore: ${out.missing.map(m => m.full_name).join(', ')}` : ''}`, out.missing.length ? 'err' : 'ok');
+  await refreshProfile(); refreshCompatBadge(); refreshFollowBadge();
+  if (S.view === 'profiles') VIEWS.profiles(); else if (S.view === 'installed') VIEWS.installed();
+}
+
+// ================= PUBLISH TO THUNDERSTORE =================
+async function publishDialog(name, vals = null) {
+  const plan = await busy('Getting the modpack ready…', () => api('ts:plan', name));
+  const v = vals || { name: plan.name, version: plan.version, description: plan.description, website: plan.website, team: plan.team, categories: plan.suggested, includeConfigs: true };
+  const catOpts = plan.categories.filter(c => /modpack|client|server|misc|tweak|quality/i.test(c.name));
+  const r = await modal({ title: plan.published ? `Publish a new version of ${plan.published.name}` : `Publish ${name} to Thunderstore`, wide: true, body: `
+    <p>Thunderstore gets a package that lists this modpack’s ${plural(plan.deps, 'mod')}. Anyone can install it from Quota, r2modman or the Thunderstore Mod Manager, and your crew can follow it to get your changes.</p>
+    <div class="pub-acct ${plan.tokenSet ? 'ok' : ''}">
+      <label class="field"><span>Thunderstore team</span><input type="text" id="pb-team" value="${esc(v.team)}" placeholder="YourTeam"><small>The team the package is published under. Create one on thunderstore.io if you don’t have one.</small></label>
+      <label class="field"><span>Service account token</span><input type="password" id="pb-token" placeholder="${plan.tokenSet ? 'Saved. Paste a new one to replace it' : 'tss_…'}" autocomplete="off"><small>${plan.tokenSet ? 'Quota keeps it encrypted on this computer.' : 'In your team’s settings on thunderstore.io, add a service account and paste its token here. Quota keeps it encrypted on this computer.'} <a href="#" id="pb-teams">Open team settings</a></small></label>
+    </div>
+    <div class="pub-grid">
+      <label class="field"><span>Package name</span><input type="text" id="pb-name" value="${esc(v.name)}"><small>Letters, numbers and underscores. It becomes part of the link.</small></label>
+      <label class="field"><span>Version</span><input type="text" id="pb-ver" value="${esc(v.version)}"><small>${plan.published ? `Last published ${esc(plan.published.version)}.` : 'Raise it each time you publish.'}</small></label>
+    </div>
+    <label class="field"><span>Description <em class="faint" id="pb-count"></em></span><input type="text" id="pb-desc" maxlength="250" value="${esc(v.description)}"></label>
+    <label class="field"><span>Website, optional</span><input type="text" id="pb-web" value="${esc(v.website)}" placeholder="https://discord.gg/…"></label>
+    <div class="field"><span>Categories</span><div class="pub-cats">${catOpts.map(c => `<label class="check"><input type="checkbox" data-cat="${esc(c.slug)}" ${v.categories.includes(c.slug) ? 'checked' : ''}> ${esc(c.name)}</label>`).join('')}</div></div>
+    <p><label class="check"><input type="checkbox" id="pb-cfg" ${v.includeConfigs ? 'checked' : ''}> Include this modpack’s settings, so everyone plays with the same config</label></p>
+    <p class="faint">${plan.hasCover ? 'Your cover image becomes the package icon.' : 'There’s no cover image, so the package gets the Quota logo as its icon. Add a cover under Edit details to use your own.'}</p>
+    ${plan.skipped.length ? `<div class="callout warn">${ic('warn')}<div><b>Left out: ${plan.skipped.length === 1 ? 'one mod' : plan.skipped.length + ' mods'}</b><span>Thunderstore packages can only list enabled Thunderstore mods.</span><span class="skipped">${plan.skipped.map(x => `<span class="pill"><span data-notr>${esc(short(x.id))}</span><span>${esc(x.why)}</span></span>`).join('')}</span></div></div>` : ''}
+    <p class="faint">Published packages are public. You can upload new versions, but a version can’t be removed once it’s out.</p>`,
+    buttons: [{ label: 'Cancel', value: null, quiet: true }, { label: `Publish ${v.version}`, primary: true, value: bg => ({
+      team: $('#pb-team', bg).value.trim(), token: $('#pb-token', bg).value.trim(), name: $('#pb-name', bg).value.trim(), version: $('#pb-ver', bg).value.trim(),
+      description: $('#pb-desc', bg).value.trim(), website: $('#pb-web', bg).value.trim(), categories: $$('[data-cat]', bg).filter(c => c.checked).map(c => c.dataset.cat), includeConfigs: $('#pb-cfg', bg).checked }) }],
+    onMount: bg => {
+      const cnt = () => { $('#pb-count', bg).textContent = `${$('#pb-desc', bg).value.length}/250`; }; cnt(); $('#pb-desc', bg).oninput = cnt;
+      $('#pb-ver', bg).oninput = e => { $$('.mf .btn.primary', bg)[0].textContent = `Publish ${e.target.value}`; };
+      $('#pb-teams', bg).onclick = e => { e.preventDefault(); api('app:openExternal', 'https://thunderstore.io/settings/teams/'); };
+    } });
+  if (!r) return;
+  const bad = !r.team ? 'Enter your Thunderstore team.' : !plan.tokenSet && !r.token ? 'Paste a service account token for the team.' : !/^[A-Za-z0-9_]+$/.test(r.name) ? 'The package name can only use letters, numbers and underscores.' : !/^\d+\.\d+\.\d+$/.test(r.version) ? 'The version must look like 1.0.0.' : !r.description ? 'Add a short description.' : '';
+  if (bad) { toast(bad, 'err'); return publishDialog(name, r); }
+  await api('ts:setToken', r.token || undefined, r.team);
+  let res;
+  try { res = await busy('Publishing to Thunderstore…', () => api('ts:publish', name, r)); } catch { return publishDialog(name, { ...r, token: '' }); }
+  sfx.play('success');
+  await modal({ title: 'Published', body: `<p><b>${esc(r.team)}/${esc(r.name)} ${esc(r.version)}</b> is on its way to Thunderstore with ${plural(res.mods, 'mod')}${res.configs ? ` and ${plural(res.configs, 'settings file')}` : ''}. It can take a minute before it shows up.</p>
+    <div class="code" data-notr>${esc(res.url)}</div><p class="faint">Share this link. Friends paste it into <b>Follow a modpack</b> and get your future changes automatically.</p>`,
+    buttons: [{ label: 'Open on Thunderstore', value: () => api('app:openExternal', res.url) }, { label: 'Copy link', primary: true, value: () => { navigator.clipboard.writeText(res.url); toast('Link copied', 'ok'); } }] });
+  if (S.view === 'profiles') VIEWS.profiles();
+}
+
+// ================= REPORT A PROBLEM =================
+async function reportDialog() {
+  const parts = await api('report:parts');
+  const r = await modal({ title: 'Report a problem', wide: true, body: `
+    <p>Quota puts the logs and details a helper needs into one zip file. Post it in your crew’s Discord, send it to a mod author, or attach it to an issue on GitHub.</p>
+    <label class="field"><span>What happened?</span><textarea id="rp-what" rows="4" placeholder="What you did, what you expected, and what happened instead. For example: the game freezes when we land on a modded moon, every time." data-notr></textarea></label>
+    <div class="field"><span>What to include</span><div class="plan rp-parts">${parts.map(p => `<div class="pick ${p.available ? '' : 'off'}"><label class="check" style="flex:1;align-items:flex-start"><input type="checkbox" data-rp="${p.id}" ${p.always ? 'checked disabled' : p.available && p.on ? 'checked' : ''} ${p.available ? '' : 'disabled'} style="margin-top:3px"><span><span class="rp-l">${esc(p.label)}</span><br><small>${esc(p.detail || '')}</small></span></label>${p.size ? `<span class="v">${bytes(p.size)}</span>` : ''}</div>`).join('')}</div></div>
+    <p class="faint">Your user folder is replaced with ~ in every file, and keys and tokens are left out. Logs can still mention your Steam name, so have a look before posting somewhere public.</p>`,
+    buttons: [{ label: 'Cancel', value: null, quiet: true }, { label: 'Save report', primary: true, value: bg => ({ what: $('#rp-what', bg).value, ids: $$('[data-rp]', bg).filter(c => c.checked && !c.disabled).map(c => c.dataset.rp) }) }] });
+  if (!r) return;
+  const f = await api('report:save', r.what, r.ids);
+  if (!f) return;
+  const next = await modal({ title: 'Report saved', body: `<p><b data-notr>${esc(f.split(/[\\/]/).pop())}</b> is ready, and its folder is open.</p><p>If the problem is with Quota itself, open an issue on GitHub and attach the file. For a mod, the mod’s page usually links to where its author takes reports.</p>`,
+    buttons: [{ label: 'Done', value: null, quiet: true }, { label: 'Open GitHub issues', primary: true, value: 'gh' }] });
+  if (next === 'gh') api('app:openExternal', `https://github.com/${S.info.repo}/issues/new`);
+}
+
+// ================= BACKUP =================
+async function backupDialog() {
+  const list = await api('profiles:list');
+  const ok = await modal({ title: 'Back up everything', body: `
+    <p>One file with all ${plural(list.length, 'modpack')}, their settings and covers, your custom mods, settings presets and Quota’s own settings. Mods are downloaded again when you restore, which keeps the file small.</p>
+    <p class="faint">Your Nexus key and Thunderstore token aren’t included. Keep the file somewhere safe, like a USB stick or cloud folder.</p>`,
+    buttons: [{ label: 'Cancel', value: false, quiet: true }, { label: 'Save backup', primary: true, value: true }] });
+  if (!ok) return;
+  const r = await busy('Backing up…', () => api('backup:create'));
+  if (r) toast(`Backup saved (${bytes(r.size)})`, 'ok');
+}
+async function restoreDialog(file) {
+  const prev = await api('backup:pick', file).catch(e => { toast(e.message, 'err'); return null; });
+  if (!prev) return;
+  const r = await modal({ title: 'Restore a backup', wide: true, body: `
+    <p>Made ${date(prev.createdAt)} with Quota ${esc(prev.appVersion)}. Choose what to bring back.</p>
+    <div class="plan">${prev.packs.map(p => `<div class="pick"><label class="check" style="flex:1"><input type="checkbox" data-rb="${esc(p.name)}" checked> <span data-notr>${esc(p.name)}</span></label><small>${p.exists ? 'Already here, ' : ''}${plural(p.mods, 'package')}</small></div>`).join('')}</div>
+    ${prev.packs.some(p => p.exists) ? '<p class="faint">Modpacks you already have are added as copies, so nothing gets overwritten.</p>' : ''}
+    <p><label class="check"><input type="checkbox" id="rb-set" ${prev.settings ? 'checked' : 'disabled'}> Quota settings (theme, sounds and so on)</label></p>
+    <p><label class="check"><input type="checkbox" id="rb-cu" ${prev.customCount ? 'checked' : 'disabled'}> ${plural(prev.customCount, 'custom mod')}</label></p>
+    <p><label class="check"><input type="checkbox" id="rb-pr" ${prev.presetCount ? 'checked' : 'disabled'}> ${plural(prev.presetCount, 'settings preset')}</label></p>`,
+    buttons: [{ label: 'Cancel', value: null, quiet: true }, { label: 'Restore', primary: true, value: bg => ({ packs: $$('[data-rb]', bg).filter(c => c.checked).map(c => c.dataset.rb), settings: $('#rb-set', bg).checked, custom: $('#rb-cu', bg).checked, presets: $('#rb-pr', bg).checked }) }] });
+  if (!r) return;
+  const out = await busy('Restoring…', () => api('backup:restore', prev.file, r));
+  if (out.settings) { S.settings = await api('settings:get'); applyTheme(); }
+  toast(`Restored ${plural(out.packs.length, 'modpack')}${out.pendingCustom.length ? `. ${plural(out.pendingCustom.length, 'custom mod')} still needed` : ''}`, 'ok');
+  await refreshProfile(); refreshCompatBadge(); refreshCustomBadge();
+  go(S.view);
+}
+
+// ================= SETUP =================
+async function setupWizard({ first = false } = {}) {
+  $('#setup')?.remove();
+  const W = { step: 0, r2: null, r2pick: new Set(), backup: null, bep: true };
+  const STEPS = [
+    { id: 'hello', title: 'Language' }, { id: 'game', title: 'Your game' }, { id: 'look', title: 'Look and feel' },
+    { id: 'storage', title: 'Storage' }, { id: 'comfort', title: 'Comfort' }, { id: 'mods', title: 'Your modpacks' }, { id: 'done', title: 'Ready' },
+  ];
+  const el = document.createElement('div');
+  el.id = 'setup';
+  document.body.appendChild(el);
+  sfx.play('open');
+  const s = () => S.settings;
+  const toggle = (k, label, hint) => `<label class="su-opt"><span><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</span><input type="checkbox" class="toggle" data-su="${k}" ${s()[k] !== false ? 'checked' : ''}></label>`;
+  const body = {
+    async hello() {
+      return `<h1>Welcome to Quota</h1><p class="su-lead">Let’s get you set up. It takes about a minute, and you can skip any step.</p>
+        <div class="su-label">Language</div>
+        <div class="lang-pick">${LANGS.map(([c, n, en]) => `<button data-lang="${c}" class="${(s().language || 'auto') === c ? 'on' : ''}"><b data-notr>${esc(n)}</b>${en ? `<small data-notr>${esc(en)}</small>` : ''}</button>`).join('')}</div>`;
+    },
+    async game() {
+      await refreshDetect();
+      const d = S.detect || {};
+      const lin = S.info.platform === 'linux' ? await api('linux:status').catch(() => null) : null;
+      return `<h1>Your game</h1><p class="su-lead">Quota starts Lethal Company through Steam and keeps mods in their own folders, so your game files stay untouched.</p>
+        ${d.gameFound ? `<div class="su-found ok">${ic('check')}<div><b>Found Lethal Company${d.installedVersion ? ` ${esc(d.installedVersion)}` : ''}</b><span data-notr>${esc(d.game.installDir)}</span></div><button class="btn sm quiet" id="su-gpick">Use another folder</button></div>`
+          : `<div class="su-found warn">${ic('warn')}<div><b>Couldn’t find Lethal Company</b><span>If it’s installed, show Quota the folder. It’s usually in Steam, under steamapps, common, Lethal Company.</span></div><button class="btn sm primary" id="su-gpick">Choose the game folder</button></div>`}
+        ${d.steamRoot ? `<p class="faint">Steam: <span data-notr>${esc(d.steamRoot)}</span></p>` : ''}
+        ${lin && lin.linux && lin.proton && !lin.overrideSet ? `<div class="su-found warn">${ic('deck')}<div><b>One Steam setting is needed for mods under Proton</b><span>Quota can add the launch option for you. Steam has to be closed while it does.</span></div><button class="btn sm primary" id="su-proton">Add it</button></div>` : ''}`;
+    },
+    async look() {
+      return `<h1>Look and feel</h1><p class="su-lead">Pick a theme and a highlight color. You see the change straight away.</p>
+        <div class="su-label">Theme</div>
+        <div class="theme-pick su-themes">${THEMES.map(([v, label, a, b]) => `<button data-tp="${v}" class="${(s().theme || 'system') === v ? 'on' : ''}"><div class="sw"><i style="background:${a}"></i><i style="background:${b}"></i><i style="background:var(--accent);flex:.35"></i></div>${label}</button>`).join('')}</div>
+        <div class="su-label">Highlight color</div>
+        <div class="accent-pick">${ACCENTS.map(([c, n]) => `<button data-ac="${c}" title="${n}" style="background:${c}" class="${(s().accent || '#f2c12e').toLowerCase() === c ? 'on' : ''}"></button>`).join('')}<input type="color" id="su-ac" value="${esc(s().accent || '#f2c12e')}" title="Pick any color"></div>`;
+    },
+    async storage() {
+      const st = await api('folders:stats');
+      const f = (k, t, h) => `<div class="su-folder"><div><b>${t}</b><small>${h}</small><span class="path" data-notr title="${esc(st[k].path)}">${esc(st[k].path)}</span></div><button class="btn sm" data-sumove="${k}">Change</button></div>`;
+      return `<h1>Storage</h1><p class="su-lead">Modpacks and downloads can grow to a few gigabytes. If your main drive is small, put them somewhere else.</p>
+        ${f('profiles', 'Modpacks', 'Installed mods and their settings')}${f('downloads', 'Downloads', 'Saved mod files, so reinstalling is instant')}${f('custom', 'Custom mods', 'Mods you add or edit yourself')}`;
+    },
+    async comfort() {
+      return `<h1>Comfort</h1><p class="su-lead">A few things people like to set right away.</p>
+        <label class="su-opt"><span><b>Interface sounds</b><small>Soft clicks and chimes as you use Quota.</small></span><span class="su-vol"><input type="range" id="su-vol" min="0" max="100" value="${Math.round((s().volume ?? 0.35) * 100)}"><input type="checkbox" class="toggle" data-su="sounds" ${s().sounds !== false ? 'checked' : ''}></span></label>
+        <div class="su-opt"><span><b>Steam Deck mode</b><small>Bigger text and buttons for handheld screens.${S.info.deck ? ' This looks like a Steam Deck, so Auto turns it on.' : ''}</small></span><div class="seg">${[['auto', 'Auto'], ['on', 'On'], ['off', 'Off']].map(([v, l]) => `<button data-sudeck="${v}" class="${(s().deckMode || 'auto') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        ${toggle('gamepad', 'Controller navigation', 'Move around Quota with a gamepad.')}
+        ${toggle('contentTab', 'Content tab', 'Browse the creatures, moons, items and cosmetics in a modpack. Turned on per modpack when you want it.')}
+        ${toggle('autoCheckUpdates', 'Keep Quota up to date', 'Check for a new version when Quota starts.')}`;
+    },
+    async mods() {
+      if (!W.r2) W.r2 = await api('r2:find').catch(() => []);
+      const empty = S.profile && !S.profile.mods.length;
+      return `<h1>Your modpacks</h1><p class="su-lead">Bring over what you already have, or start fresh.</p>
+        <div class="su-label">From r2modman or the Thunderstore Mod Manager</div>
+        ${W.r2.length ? `<div class="plan su-r2">${W.r2.map((p, i) => `<div class="pick"><label class="check" style="flex:1"><input type="checkbox" data-r2="${i}" ${W.r2pick.has(i) ? 'checked' : ''}> <span data-notr>${esc(p.name)}</span></label><small>${plural(p.mods, 'mod')}, ${esc(p.app)}${p.modified ? `, used ${ago(p.modified)}` : ''}</small></div>`).join('')}</div><p class="faint">Quota downloads the same mod versions and copies the settings. Your r2modman files aren’t changed.</p>`
+          : `<p class="faint su-none">No r2modman or Thunderstore Mod Manager modpacks on this computer.</p>`}
+        <div class="su-label">From a Quota backup</div>
+        <div class="su-found ${W.backup ? 'ok' : ''}">${ic(W.backup ? 'check' : 'history')}<div>${W.backup ? `<b>${plural(W.backup.packs.length, 'modpack')} from ${date(W.backup.createdAt)}</b><span>Restored with your settings, custom mods and presets when you finish.</span>` : `<b>Moving from another computer?</b><span>Pick the .quotabackup file you saved there.</span>`}</div><button class="btn sm" id="su-backup">${W.backup ? 'Choose another' : 'Choose backup'}</button></div>
+        ${empty ? `<div class="su-label">Starting fresh</div><label class="su-opt"><span><b>Get the Default modpack ready</b><small>Installs BepInEx, the loader every mod needs.</small></span><input type="checkbox" class="toggle" id="su-bep" ${W.bep ? 'checked' : ''}></label>` : ''}`;
+    },
+    async done() {
+      const todo = [];
+      if (W.r2pick.size) todo.push(`Bring over ${plural(W.r2pick.size, 'modpack')} from r2modman`);
+      if (W.backup) todo.push(`Restore ${plural(W.backup.packs.length, 'modpack')} from your backup`);
+      if (W.bep && S.profile && !S.profile.mods.length && !W.r2pick.size && !W.backup) todo.push('Install BepInEx into Default');
+      return `<h1>All set</h1><p class="su-lead">${todo.length ? 'When you finish, Quota will:' : 'Everything is ready. Find mods under Browse, or follow a modpack your crew shared.'}</p>
+        ${todo.length ? `<ul class="su-todo">${todo.map(t => `<li>${ic('check')}<span>${t}</span></li>`).join('')}</ul>` : ''}
+        <p class="faint">You can run this setup again from Settings.</p>
+        <label class="check su-tour"><input type="checkbox" id="su-tour" ${first ? 'checked' : ''}> Show me around with a short tour</label>`;
+    },
+  };
+  const finish = async (skip) => {
+    const tour = !skip && $('#su-tour', el) && $('#su-tour', el).checked;
+    el.classList.add('out'); setTimeout(() => el.remove(), 300);
+    await api('settings:set', { firstRun: false, setupDone: true });
+    S.settings.firstRun = false;
+    if (skip) return;
+    try {
+      if (W.r2pick.size) { const names = await busy('Bringing over your modpacks…', () => api('r2:import', [...W.r2pick].map(i => W.r2[i]))); toast(`Brought over ${names.join(', ')}`, 'ok'); }
+      if (W.backup) await busy('Restoring your backup…', () => api('backup:restore', W.backup.file, { packs: W.backup.packs.map(p => p.name), settings: true, custom: true, presets: true }));
+      if (W.bep && S.profile && !S.profile.mods.length && !W.r2pick.size && !W.backup) { await loadCatalog(); await installFlow([{ full_name: 'BepInEx-BepInExPack' }], { silent: true }); }
+    } catch { /* busy() already showed the error */ }
+    S.settings = await api('settings:get'); applyTheme();
+    await refreshProfile(); refreshCompatBadge(); refreshCustomBadge();
+    go('installed');
+    if (tour) setTimeout(() => startTour(0), 400);
+  };
+  const render = async () => {
+    const st = STEPS[W.step];
+    el.innerHTML = `<div class="su-card" role="dialog" aria-label="Set up Quota">
+      <aside class="su-rail">
+        <div class="su-brand"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M7 16 L17 6" /><path d="M11 18 L19 10"/><path d="M5 12 L13 4"/></svg><span>Quota setup</span></div>
+        <ol>${STEPS.map((x, i) => `<li class="${i === W.step ? 'on' : i < W.step ? 'done' : ''}" data-sujump="${i}"><i>${i < W.step ? ic('check') : i + 1}</i><span>${x.title}</span></li>`).join('')}</ol>
+        <p class="su-rail-foot">Everything here can be changed later in Settings.</p>
+      </aside>
+      <section class="su-main"><div class="su-body" data-step="${st.id}">${await body[st.id]()}</div>
+        <footer class="su-foot">${W.step < STEPS.length - 1 ? `<button class="btn quiet" id="su-skipall">${first ? 'Skip setup' : 'Close'}</button>` : ''}<span class="grow"></span>
+          ${W.step ? '<button class="btn" id="su-back">Back</button>' : ''}
+          ${W.step < STEPS.length - 1 && W.step ? '<button class="btn quiet" id="su-skip">Skip this step</button>' : ''}
+          <button class="btn primary" id="su-next">${W.step === 0 ? 'Get started' : W.step === STEPS.length - 1 ? 'Finish' : 'Continue'}</button></footer>
+      </section></div>`;
+    const nav = d => { W.step = Math.max(0, Math.min(STEPS.length - 1, W.step + d)); sfx.play('nav'); render(); };
+    $('#su-next', el).onclick = () => W.step === STEPS.length - 1 ? finish(false) : nav(1);
+    if ($('#su-back', el)) $('#su-back', el).onclick = () => nav(-1);
+    if ($('#su-skip', el)) $('#su-skip', el).onclick = () => nav(1);
+    if ($('#su-skipall', el)) $('#su-skipall', el).onclick = () => finish(true);
+    $$('[data-sujump]', el).forEach(li => li.onclick = () => { const i = +li.dataset.sujump; if (i < W.step) { W.step = i; render(); } });
+    // step wiring
+    $$('[data-lang]', el).forEach(b => b.onclick = async () => { await setSetting({ language: b.dataset.lang }); try { sessionStorage.setItem('quota-setup-open', first ? 'first' : '1'); } catch { /* ignore */ } applyLanguage(); });
+    if ($('#su-gpick', el)) $('#su-gpick', el).onclick = async () => { const f = await api('app:pickFolder', 'Choose the Lethal Company folder'); if (f) { await setSetting({ gamePath: f }); render(); } };
+    if ($('#su-proton', el)) $('#su-proton', el).onclick = async () => { await fixProtonOptions(); render(); };
+    $$('[data-tp]', el).forEach(b => b.onclick = async () => { await setSetting({ theme: b.dataset.tp }); $$('[data-tp]', el).forEach(x => x.classList.toggle('on', x === b)); });
+    $$('[data-ac]', el).forEach(b => b.onclick = async () => { await setSetting({ accent: b.dataset.ac }); $$('[data-ac]', el).forEach(x => x.classList.toggle('on', x === b)); $('#su-ac', el).value = b.dataset.ac; });
+    if ($('#su-ac', el)) { $('#su-ac', el).oninput = e => applyAccent(e.target.value, LIGHT_THEMES.has(document.documentElement.dataset.theme)); $('#su-ac', el).onchange = e => setSetting({ accent: e.target.value }); }
+    $$('[data-sumove]', el).forEach(b => b.onclick = async () => { const f = await api('app:pickFolder', 'Choose a new folder'); if (!f) return; await busy('Moving files…', () => api('folders:relocate', b.dataset.sumove, f, true)); if (b.dataset.sumove === 'cache') S.catalog = null; render(); });
+    $$('[data-su]', el).forEach(c => c.onchange = () => setSetting({ [c.dataset.su]: c.checked }));
+    if ($('#su-vol', el)) { const v = $('#su-vol', el); v.oninput = () => sfx.setVolume(v.value / 100); v.onchange = async () => { await setSetting({ volume: v.value / 100 }); sfx.play('success'); }; }
+    $$('[data-sudeck]', el).forEach(b => b.onclick = async () => { await setSetting({ deckMode: b.dataset.sudeck }); applyDeck(); $$('[data-sudeck]', el).forEach(x => x.classList.toggle('on', x === b)); });
+    $$('[data-r2]', el).forEach(c => c.onchange = () => { c.checked ? W.r2pick.add(+c.dataset.r2) : W.r2pick.delete(+c.dataset.r2); });
+    if ($('#su-backup', el)) $('#su-backup', el).onclick = async () => { const p = await api('backup:pick').catch(e => { toast(e.message, 'err'); return null; }); if (p) { W.backup = p; render(); } };
+    if ($('#su-bep', el)) $('#su-bep', el).onchange = e => { W.bep = e.target.checked; };
+    $('#su-next', el).focus();
+  };
+  el.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('.modal-bg')) finish(true); });
+  W.render = render;
+  window.__setup = W;
+  await render();
+}
+
 // ================= startup screen =================
 const splash = {
   t0: performance.now(),
   step(text, pct) { const st = $('#sp-status'); if (st) { st.textContent = text; $('#sp-fill').style.width = pct + '%'; } },
   async done() {
     const el = $('#splash'); if (!el) return;
-    const wait = Math.max(0, (S.settings && S.settings.startupAnimation === false ? 0 : 1400) - (performance.now() - splash.t0));
+    const quick = (() => { try { const q = sessionStorage.getItem('quota-quick-start'); sessionStorage.removeItem('quota-quick-start'); return !!q; } catch { return false; } })();
+    const wait = Math.max(0, (quick || (S.settings && S.settings.startupAnimation === false) ? 0 : 1400) - (performance.now() - splash.t0));
     await new Promise(r => setTimeout(r, wait));
     this.step('Ready', 100);
     el.classList.add('out'); setTimeout(() => el.remove(), 650);
@@ -1788,9 +2141,11 @@ async function boot() {
   $('#main').innerHTML = '';
   splash.step('Loading settings', 15);
   [S.info, S.settings, S.versions] = await Promise.all([api('app:info'), api('settings:get'), api('game:versions')]);
-  if (S.settings.startupAnimation !== false) setTimeout(() => sfx.play('startup'), 150);
+  const quickStart = (() => { try { return !!sessionStorage.getItem('quota-quick-start'); } catch { return false; } })();
+  if (S.settings.startupAnimation !== false && !quickStart) setTimeout(() => sfx.play('startup'), 150);
   if (S.info.demo) $('#demo-badge').classList.remove('hidden');
   applyTheme();
+  await initI18n(S.settings.language || 'auto', { collect: S.info.i18nCollect });
   initConsoleResize();
   splash.step('Reading your modpacks', 40);
   await refreshProfile();
@@ -1812,7 +2167,14 @@ async function boot() {
   if (S.settings.autoCheckUpdates !== false && !S.info.demo) setTimeout(() => checkForUpdate(false), 4000);
   if (S.info.platform === 'linux') setTimeout(renderLinuxCallout, 1500);
   api('crash:analyze').then(r => { if (r && r.session) $('#nav-trouble-count').textContent = r.groups.filter(g => g.severity === 'error').length || ''; }).catch(() => {});
-  loadCatalog().then(async () => { await refreshProfile(); if (S.view === 'installed') drawInstalled(); refreshCompatBadge(); refreshCustomBadge(); });
+  loadCatalog().then(async () => {
+    await refreshProfile(); if (S.view === 'installed') drawInstalled(); refreshCompatBadge(); refreshCustomBadge();
+    await api('follow:check').catch(() => []);
+    const n = await refreshFollowBadge();
+    if (n) toast(n === 1 ? 'A modpack you follow has changed. Review it under Modpacks.' : `${n} modpacks you follow have changed. Review them under Modpacks.`);
+    if (S.view === 'profiles') VIEWS.profiles();
+  });
+  window.quota.on('task-progress', p => progress(p.n ? `${p.label} (${p.i + 1} of ${p.n})` : p.label, p.fraction != null ? p.fraction * 100 : p.n ? 5 + (p.i / p.n) * 90 : 30));
   const firstRunPrompt = async () => {
     if (!S.profile.mods.length) {
       const found = S.detect.gameFound;
@@ -1823,12 +2185,14 @@ async function boot() {
       if (ok) { await loadCatalog(); await installFlow([{ full_name: 'BepInEx-BepInExPack' }], { silent: true }); }
     }
   };
+  const reopen = (() => { try { const v = sessionStorage.getItem('quota-setup-open'); sessionStorage.removeItem('quota-setup-open'); return v; } catch { return null; } })();
+  if (reopen && !S.settings.firstRun) setTimeout(() => setupWizard({ first: reopen === 'first' }), 300);
   if (S.settings.firstRun) {
-    api('settings:set', { firstRun: false });
-    afterTour = firstRunPrompt;
-    if (!S.settings.tourDone && !new URLSearchParams(location.search).get('notour')) setTimeout(() => startTour(0), 300); else firstRunPrompt();
+    if (!new URLSearchParams(location.search).get('notour')) setTimeout(() => setupWizard({ first: true }), 300);
+    else { api('settings:set', { firstRun: false }); afterTour = firstRunPrompt; firstRunPrompt(); }
   }
 }
 boot();
 
-window.__quota = { contentDetail, applyTheme, startTour, sfx, whatsNewDialog, cleanupDialog, presetsDialog, savePresetDialog, restoreSnapshot, snapshotDiff, updateDialog, addCustomDialog, exportForEdit, importPreview, shareDialog, showConsole, exportModlistDialog, go, S, installFlow, openDetail, refreshProfile, modal, menu, setSetting };
+async function applyLanguage() { await setLanguage(S.settings.language || 'auto'); }
+window.__quota = { setupWizard, reportDialog, publishDialog, followDialog, followReview, backupDialog, restoreDialog, noteDialog, setPin, applyLanguage, contentDetail, applyTheme, startTour, sfx, whatsNewDialog, cleanupDialog, presetsDialog, savePresetDialog, restoreSnapshot, snapshotDiff, updateDialog, addCustomDialog, exportForEdit, importPreview, shareDialog, showConsole, exportModlistDialog, go, S, installFlow, openDetail, refreshProfile, modal, menu, setSetting };

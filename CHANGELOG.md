@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.3.0
+
+### A proper first-time setup
+- New players get a short setup instead of a bare welcome: pick a language, check that Quota found your game, choose a theme and highlight color, decide where modpacks and downloads go, and set sounds, Steam Deck mode and the Content tab.
+- **Bring your r2modman modpacks along.** Setup finds modpacks from r2modman and the Thunderstore Mod Manager on your computer and recreates them in Quota, with the same mod versions and your settings. Your r2modman files aren't touched.
+- Moving from another computer? Pick a Quota backup during setup and everything comes back.
+- Every step can be skipped, and you can run setup again from Settings.
+
+### Play together
+- **Who needs it.** Every mod is marked as needed by everyone, only the host, or just you, based on how its author labels it and which libraries it uses. Filter your mods by it, and see why a mod got its label.
+- **Comparing modpacks** now tells you which differences would stop you playing together, and which don't matter.
+- **Follow a crew's modpack.** Paste a Thunderstore modpack link, or a link to a modpack file on Dropbox, Google Drive or GitHub. When the host changes it, Quota shows you exactly what changed, including their settings, and updates yours with one click.
+- **Publish to Thunderstore.** Put any modpack on Thunderstore straight from Quota, with your cover as the icon and, if you like, your settings included. Anyone can install it in Quota or r2modman, and your crew can follow it.
+
+### Keep track of your mods
+- **Notes** on any mod, for things like "keep this version, the new one breaks X". Notes travel with modpack files.
+- **Don't update.** Pin a mod to the version that works; Update all skips it, and you still see that a newer version exists.
+- **Back up everything** into one small file: all modpacks, covers, settings, custom mods and presets. Mods are downloaded again when you restore.
+
+### When something breaks
+- **Report a problem** puts the game log, Unity log, crash explanation, modlist and Quota's own log into one zip, ready for Discord or GitHub. Your user folder and any keys or tokens are left out, and you choose what goes in.
+
+### In your language
+- Quota is now available in **German, French, Spanish, Brazilian Portuguese, Polish and Russian**, alongside English. It follows your system language, or pick one in Settings. Mod names and descriptions stay as their authors wrote them.
+
+### Also
+- Windows may warn about an "unknown publisher" when you install Quota. The README explains how to continue.
+
 ## 1.2.0
 
 ### New: see what's in your modpack

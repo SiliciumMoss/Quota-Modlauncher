@@ -51,6 +51,7 @@ function catalog() {
   L.push(pkg('Jester', 'LateJoin', ['Server-side'], [ver('1.0.4', 240, [BEP, NET], 1_200_000)], { rating: 260, desc: 'Allow players to join after landing.' }));
   L.push(pkg('Nutcracker', 'ShipDecorPlus', ['Furniture'], [ver('3.0.0', 545, [BEP, API], 800_000)], { rating: 140, desc: 'More furniture for the ship storage.' }));
   L.push(pkg('Lootbug', 'ScrapValueTweaks', ['Server-side', 'Misc'], [ver('1.2.2', 480, [BEP], 500_000)], { rating: 80, desc: 'Configurable scrap value multipliers.' }));
+  L.push(pkg('Shipmates', 'Moon_Crawl_Crew', ['Modpacks', 'Server-side'], [ver('1.4.0', 556, [BEP, API, NET, 'Sparrow-BiggerCrew-3.1.0', 'Moonbase-ExtraMoons-5.2.0', 'Hollowtide-FaunaPack-1.3.0', 'Quartermaster-ShipLoot-1.1.0', 'Thumper-HUDRework-1.6.2', 'Jester-LateJoin-1.0.4'], 41_000), ver('1.3.0', 520, [BEP, API, 'Sparrow-BiggerCrew-3.0.2', 'Moonbase-ExtraMoons-5.0.0'], 12_000)], { rating: 64, desc: 'Our weekly moon-crawl lobby: bigger crews, new moons and new creatures.' }));
   L.push(pkg('Baboon', 'EmoteWheel', ['Emotes', 'Client-side'], [ver('2.1.0', 525, [BEP, NET], 1_400_000)], { rating: 230, desc: 'Radial emote wheel with 20 emotes.' }));
   for (let i = 0; i < 40; i++) {
     const owners = ['Crewmate', 'Deadline', 'Overtime', 'Profit', 'Salvage', 'Shipwright'];
@@ -126,4 +127,23 @@ function changelog(full, pkg) {
   let h = 0; for (const c of full) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return pkg.versions.map((v, i) => `## ${v.v}\n- ${NOTES[(h + i) % NOTES.length]}\n- ${NOTES[(h + i * 3 + 1) % NOTES.length]}`).join('\n\n');
 }
-module.exports = { changelog, catalog, readme, makeZip, nexusUser, nexusList, nexusFiles, shareCode, sharePayload, detect, ICON };
+// Invented libraries that sync between players (so "who needs it" works in demo mode)
+const EVERYONE_LIBS = ['Hullworks-ShipAPI', 'Relay-NetSync'];
+
+// A modpack file behind a link, or a Thunderstore modpack download, for following in demo mode
+const followCache = new Map();
+function followBuffer(url) {
+  if (followCache.has(url)) return Promise.resolve(followCache.get(url));
+  const YAML = require('yaml');
+  const zip = new AdmZip();
+  const mods = [['BepInEx-BepInExPack', '5.4.2100'], ['Sparrow-BiggerCrew', '3.1.0'], ['Moonbase-ExtraMoons', '5.2.0'], ['Hollowtide-FaunaPack', '1.3.0'], ['Quartermaster-ShipLoot', '1.1.0'], ['Jester-LateJoin', '1.0.4']];
+  zip.addFile('export.r2x', Buffer.from(YAML.stringify({ profileName: 'Moon Crawl Crew', mods: mods.map(([name, v]) => { const [major, minor, patch] = v.split('.').map(Number); return { name, version: { major, minor, patch }, enabled: true }; }) })));
+  zip.addFile('config/Moonbase.ExtraMoons.cfg', Buffer.from('[General]\nEnabled = true\nMultiplier = 2\n'));
+  zip.addFile('config/Sparrow.BiggerCrew.cfg', Buffer.from('[General]\nMaxPlayers = 12\n'));
+  try { const { nativeImage } = require('electron'); const im = nativeImage.createFromPath(path.join(__dirname, '../../scripts/demo-covers/friday.jpg')); if (!im.isEmpty()) zip.addFile('icon.png', im.resize({ width: 256, height: 256 }).toPNG()); } catch { /* tests */ }
+  const buf = zip.toBuffer();
+  followCache.set(url, buf);
+  return Promise.resolve(buf);
+}
+
+module.exports = { EVERYONE_LIBS, followBuffer, changelog, catalog, readme, makeZip, nexusUser, nexusList, nexusFiles, shareCode, sharePayload, detect, ICON };
