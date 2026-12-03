@@ -33,7 +33,7 @@ app.on('browser-window-created', (_e, win) => {
         await api('profiles:select','Friday Night Crew');
         await api('mods:install',[{full_name:'BepInEx-BepInExPack'},{full_name:'Moonbase-ExtraMoons'},{full_name:'Sparrow-BiggerCrew',version:'3.0.2'},
           {full_name:'Dustbowl-TerminalPlus'},{full_name:'Lumen-QuickTerminal'},{full_name:'Quartermaster-ShipLoot'},{full_name:'NightShift-MoreScrapTypes',version:'1.8.0'},
-          {full_name:'Thumper-HUDRework'},{full_name:'Baboon-EmoteWheel'},{full_name:'Antenna-OldRadio'},{full_name:'Coilhead-FlashlightFix'},{full_name:'Hoarder-ItemQuickSwitch'}]);
+          {full_name:'Thumper-HUDRework'},{full_name:'Baboon-EmoteWheel'},{full_name:'Antenna-OldRadio'},{full_name:'Coilhead-FlashlightFix'},{full_name:'Hoarder-ItemQuickSwitch'},{full_name:'Hollowtide-FaunaPack'},{full_name:'Bracken-SuitPack'},{full_name:'Nutcracker-ShipDecorPlus'}]);
         await api('mods:toggle','Coilhead-FlashlightFix',false);
         await api('profiles:update','Friday Night Crew',{notes:'Thursday & Friday sessions. Everyone needs this exact pack.'});
         await api('profiles:create','v50 Speedrun','v50').catch(()=>{});
@@ -113,6 +113,18 @@ app.on('browser-window-created', (_e, win) => {
       // settings: sounds & deck
       await go('settings'); await wait(400); await shot('43-settings-sounds-dark');
       await js(`document.querySelector('.body').scrollTop = 1500`); await wait(200); await shot('44-settings-deck-updates-dark');
+      // content tab
+      await go('content'); await wait(500); await shot('51-content-off-dark');
+      await js(`await window.quota.call('content:enable'); await window.__quota.refreshProfile(); window.__quota.go('content')`); await wait(4500); await shot('50-content-bestiary-dark');
+      await js(`window.__quota.contentDetail('creatures','creature-scrap-golem')`); await wait(2500); await shot('52-content-creature-dark');
+      await js(`window.__quota.S.content.detail=null; window.__quota.S.content.tab='moons'; window.__quota.go('content')`); await wait(4000); await shot('53-content-moons-dark');
+      await js(`window.__quota.contentDetail('moons','moon-cinder')`); await wait(2500); await shot('54-content-moon-dark');
+      await theme('light');
+      await js(`window.__quota.S.content.detail=null; window.__quota.S.content.tab='items'; window.__quota.go('content')`); await wait(4000); await shot('55-content-items-light');
+      await js(`window.__quota.contentDetail('items','item-field-radio')`); await wait(2500); await shot('56-content-item-light');
+      await js(`window.__quota.S.content.detail=null; window.__quota.S.content.tab='cosmetics'; window.__quota.go('content')`); await wait(3500); await shot('57-content-cosmetics-light');
+      await theme('dark');
+      await js(`window.__quota.S.content.detail=null; window.__quota.S.content.tab='creatures'`);
       // themes & highlight colors
       for (const [th, ac, n] of [['midnight', '#4aa8ff', '45-theme-midnight-blue'], ['rust', '#ff7a2f', '46-theme-rust-orange'], ['facility', '#5ed16a', '47-theme-facility-green'], ['paper', '#ef4b4b', '48-theme-paper-red']]) {
         await js(`await window.__quota.setSetting({theme:'${th}', accent:'${ac}'})`); await go('installed'); await wait(400); await shot(n);

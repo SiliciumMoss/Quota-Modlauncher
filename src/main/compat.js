@@ -14,7 +14,7 @@ function norm(s) { return String(s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
 function check({ profile, profileDir, catalog, versions, versionWindow, communityRules = [] }) {
   const issues = [];
   const add = (severity, kind, mod, message, extra = {}) => issues.push({ severity, kind, mod, message, ...extra });
-  const mods = profile.mods;
+  const mods = profile.mods.filter(m => m.source !== 'tool');
   const byName = new Map(mods.map(m => [m.full_name, m]));
   const enabled = mods.filter(m => m.enabled !== false);
 

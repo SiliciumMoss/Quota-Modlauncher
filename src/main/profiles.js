@@ -31,9 +31,9 @@ class Profiles {
       .map(d => this.read(d.name))
       .filter(Boolean)
       .map(p => {
-        const main = p.mods.filter(m => !m.isDependency);
+        const main = p.mods.filter(m => !m.isDependency && m.source !== 'tool');
         return {
-          name: p.name, modCount: main.length, pendingCustom: (p.pendingCustom || []).length, depCount: p.mods.length - main.length, disabled: p.mods.filter(m => m.enabled === false).length,
+          name: p.name, modCount: main.length, pendingCustom: (p.pendingCustom || []).length, depCount: p.mods.filter(m => m.isDependency && m.source !== 'tool').length, disabled: p.mods.filter(m => m.enabled === false).length,
           targetVersion: p.targetVersion, versionLock: !!p.versionLock, created: p.created, updated: p.updated, notes: p.notes || '',
           cover: this.coverDataUrl(p.name),
           icons: main.slice(0, 9).map(m => m.icon || (this.catalog.get(m.full_name) || { versions: [{}] }).versions[0].icon || ''),
@@ -78,7 +78,7 @@ class Profiles {
 
   /** Keep a mods.yml so r2modman can read our profiles too. */
   _writeR2Yml(p) {
-    const list = p.mods.map(m => {
+    const list = p.mods.filter(m => m.source !== 'tool').map(m => {
       const [maj, min, pat] = m.version.split('.').map(Number);
       return {
         manifestVersion: 1, name: m.full_name, authorName: m.full_name.split('-')[0],
@@ -425,7 +425,7 @@ class Profiles {
     const manifest = {
       format: 'quota-pack', version: 1, name: p.name, targetVersion: p.targetVersion || '', versionLock: !!p.versionLock,
       notes: p.notes || '', createdWith: `Quota ${appVersion}`, createdAt: new Date().toISOString(),
-      mods: [...p.mods.map(m => ({ id: m.full_name, version: m.version, enabled: m.enabled !== false, source: m.source || 'thunderstore', library: !!m.isDependency, ...(m.nexus ? { nexus: m.nexus } : {}), ...(m.source === 'custom' ? { hash: m.hash, basedOn: m.basedOn, deps: m.deps, bundled: bundleCustom && !!this.custom.get(m.full_name) } : {}) })),
+      mods: [...p.mods.filter(m => m.source !== 'tool').map(m => ({ id: m.full_name, version: m.version, enabled: m.enabled !== false, source: m.source || 'thunderstore', library: !!m.isDependency, ...(m.nexus ? { nexus: m.nexus } : {}), ...(m.source === 'custom' ? { hash: m.hash, basedOn: m.basedOn, deps: m.deps, bundled: bundleCustom && !!this.custom.get(m.full_name) } : {}) })),
         ...(p.pendingCustom || []).map(c => ({ ...c, source: 'custom', bundled: false }))],
     };
     if (bundleCustom) for (const m of p.mods.filter(x => x.source === 'custom')) {

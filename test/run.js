@@ -390,6 +390,35 @@ const log = { info() {}, warn() {}, error() {}, debug() {} };
     assert.strictEqual(r.freed, 5100);
   });
 
+  console.log('Content helper');
+  await t('the content helper never leaves the computer: not in modlists, packs, compares or checks', () => {
+    const modlist = require('../src/main/modlist');
+    const p = profiles.read('Crew');
+    p.mods.push({ full_name: 'Quota-ContentScanner', version: '1.0.0', enabled: true, source: 'tool', isTool: true, files: [], deps: [] });
+    profiles.write(p);
+    assert.ok(!modlist.build(profiles.read('Crew'), cat).some(r => r.id === 'Quota-ContentScanner'));
+    const pack = profiles.readPack(profiles.buildQuotaPack('Crew', 't'), 'x.quotapack');
+    assert.ok(!pack.mods.some(m => m.id === 'Quota-ContentScanner'));
+    const r2x = new AdmZip(profiles.buildR2z('Crew')).getEntry('export.r2x').getData().toString();
+    assert.ok(!r2x.includes('ContentScanner'));
+    const d = modlist.diff(profiles.read('Crew'), { label: 'R', mods: [] }, cat);
+    assert.ok(!d.changes.some(c => c.id === 'Quota-ContentScanner'));
+    const r = compat.check({ profile: profiles.read('Crew'), profileDir: profiles.dir('Crew'), catalog: cat, versions: gv.DEFAULT_VERSIONS, versionWindow: null });
+    assert.ok(!r.issues.some(i => i.mod === 'Quota-ContentScanner'));
+    assert.ok(!require('fs').readFileSync(path.join(profiles.dir('Crew'), 'mods.yml'), 'utf8').includes('ContentScanner'));
+  });
+  await t('demo content files are valid binary glTF', () => {
+    const dir = path.join(__dirname, '..', 'scripts', 'demo-content');
+    const c = JSON.parse(fs.readFileSync(path.join(dir, 'content.json'), 'utf8'));
+    for (const kind of ['creatures', 'moons', 'items', 'cosmetics']) for (const e of c[kind]) {
+      if (!e.model) continue;
+      const b = fs.readFileSync(path.join(dir, e.model));
+      assert.strictEqual(b.readUInt32LE(0), 0x46546C67, e.model);
+      assert.strictEqual(b.readUInt32LE(8), b.length, e.model + ' length');
+      JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString());
+    }
+  });
+
   console.log('Config files');
   await t('parse + write BepInEx cfg', () => {
     const text = fs.readFileSync(path.join(profiles.dir('Crew'), 'BepInEx/config/BepInEx.cfg'), 'utf8');

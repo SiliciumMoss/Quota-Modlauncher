@@ -10,7 +10,7 @@ const split = full => { const [owner, ...rest] = full.split('-'); return { autho
 
 /** Flat, human-meaningful rows for a profile. */
 function build(profile, catalog) {
-  return profile.mods.map(m => {
+  return profile.mods.filter(m => m.source !== 'tool').map(m => {
     const pkg = catalog.get(m.full_name);
     const { author, name } = split(m.full_name);
     return {
@@ -123,8 +123,8 @@ function parseCsv(t) {
  *   state   – both, enabled/disabled differs
  */
 function diff(profile, reference, catalog, custom) {
-  const here = new Map(profile.mods.map(m => [m.full_name, m]));
-  const there = new Map(reference.mods.map(m => [m.id, m]));
+  const here = new Map(profile.mods.filter(m => m.source !== 'tool').map(m => [m.full_name, m]));
+  const there = new Map(reference.mods.filter(m => m.source !== 'tool' && m.id !== 'Quota-ContentScanner').map(m => [m.id, m]));
   const changes = [];
   const meta = id => { const pkg = catalog.get(id); return { icon: pkg ? pkg.versions[0].icon : (here.get(id) || {}).icon || '', known: !!pkg }; };
   for (const [id, r] of there) {

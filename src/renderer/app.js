@@ -57,6 +57,7 @@ const P = {
   image: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5.5-5 4 3.5 2.5-2 4 3.5"/>',
   power: '<path d="M12 3v8"/><path d="M6.5 6.8a7.5 7.5 0 1 0 11 0"/>',
   chev: '<path d="M6 9l6 6 6-6"/>',
+  cube: '<path d="M12 2.8 20.5 7.5v9L12 21.2 3.5 16.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9.2"/><path d="m7.7 5.2 8.5 4.6" opacity=".55"/>',
   history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4.5h4.5"/><path d="M12 7.5V12l3 2"/>',
   bug: '<rect x="7" y="8" width="10" height="12" rx="5"/><path d="M12 8v12M9 5.5 10.5 8M15 5.5 13.5 8M3.5 13h3.5M17 13h3.5M4.5 8.5 7.5 10M19.5 8.5 16.5 10M4.5 18l3-1.5M19.5 18l-3-1.5"/>',
   split: '<path d="M12 3v6M12 9 6 15v6M12 9l6 6v6"/><circle cx="12" cy="3" r="1.2"/>',
@@ -72,7 +73,9 @@ const P = {
   doc: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
 };
 const ic = (name, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[name] || ''}</svg>`;
-const img = (url, cls = 'thumb') => url ? `<img class="${cls}" src="${esc(url)}" loading="lazy" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'${cls} ph'}))">` : `<div class="${cls} ph"></div>`;
+const img = (url, cls = 'thumb') => url ? `<img class="${cls}" src="${esc(url)}" loading="lazy" alt="" data-fallback="${cls}">` : `<div class="${cls} ph"></div>`;
+// Broken images become a neutral placeholder (inline handlers are blocked by the page's security policy)
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.dataset.fallback !== undefined) { const d = document.createElement('div'); d.className = (t.dataset.fallback + ' ph').trim(); t.replaceWith(d); } }, true);
 
 const S = {
   settings: null, info: null, detect: null, profile: null, versions: [], catalog: null, categories: [],
@@ -148,9 +151,11 @@ const THEMES = [
   ['system', 'System', 'linear-gradient(90deg,#1b1f24 50%,#f3f4f6 50%)', 'linear-gradient(90deg,#232830 50%,#fff 50%)'],
   ['dark', 'Steel', '#15181c', '#232830'], ['light', 'Concrete', '#dde0e4', '#ffffff'],
   ['midnight', 'Midnight', '#0d1220', '#19223a'], ['rust', 'Rust', '#1a1411', '#2a201b'],
-  ['facility', 'Facility', '#121714', '#1e2721'], ['paper', 'Paper', '#e9e4da', '#fffdf8'], ['contrast', 'High contrast', '#000', '#141414'],
+  ['facility', 'Facility', '#121714', '#1e2721'], ['abyss', 'Abyss', '#071416', '#10262a'], ['twilight', 'Twilight', '#16121f', '#241e33'],
+  ['ember', 'Ember', '#170f0e', '#261917'], ['graphite', 'Graphite', '#1c1c1c', '#2c2c2c'],
+  ['paper', 'Paper', '#e9e4da', '#fffdf8'], ['snow', 'Snow', '#e4e9ef', '#ffffff'], ['contrast', 'High contrast', '#000', '#141414'],
 ];
-const LIGHT_THEMES = new Set(['light', 'paper']);
+const LIGHT_THEMES = new Set(['light', 'paper', 'snow']);
 const ACCENTS = [['#f2c12e', 'Hazard yellow'], ['#ff7a2f', 'Safety orange'], ['#ef4b4b', 'Signal red'], ['#e04f9a', 'Flare pink'], ['#9b7bff', 'Ultraviolet'], ['#4aa8ff', 'Ice blue'], ['#2fc4b2', 'Coolant'], ['#5ed16a', 'Terminal green']];
 function hexRgb(h) { const m = h.replace('#', '').match(/.{2}/g); return m ? m.map(x => parseInt(x, 16)) : [242, 193, 46]; }
 function mix([r, g, b], [r2, g2, b2], t) { return `rgb(${Math.round(r + (r2 - r) * t)},${Math.round(g + (g2 - g) * t)},${Math.round(b + (b2 - b) * t)})`; }
@@ -178,6 +183,7 @@ function applyTheme() {
   document.documentElement.style.setProperty('--scale', S.settings.uiScale || 1);
   document.body.classList.toggle('compact', S.settings.density === 'compact');
   if (S.info) applyDeck();
+  const cn = $('[data-view=content]'); if (cn) cn.classList.toggle('hidden', S.settings.contentTab === false);
   sfx.setEnabled(S.settings.sounds !== false); sfx.setVolume(S.settings.volume ?? 0.35);
 }
 async function setSetting(patch) { S.settings = await api('settings:set', patch); applyTheme(); }
@@ -188,8 +194,8 @@ async function refreshProfile() {
   const p = S.profile;
   const updates = p.mods.filter(m => m.update).length;
   $('#pc-name').textContent = p.name;
-  $('#pc-meta').innerHTML = `<span>${p.targetVersion ? 'Game ' + esc(p.targetVersion) : 'Any game version'}</span><span>${plural(p.mods.filter(m => !m.isDependency).length, 'mod')}</span>${updates ? `<span class="w">${plural(updates, 'update')}</span>` : ''}`;
-  $('#nav-installed-count').textContent = p.mods.length || '';
+  $('#pc-meta').innerHTML = `<span>${p.targetVersion ? 'Game ' + esc(p.targetVersion) : 'Any game version'}</span><span>${plural(p.mods.filter(m => !m.isDependency && m.source !== 'tool').length, 'mod')}</span>${updates ? `<span class="w">${plural(updates, 'update')}</span>` : ''}`;
+  $('#nav-installed-count').textContent = p.mods.filter(m => m.source !== 'tool').length || '';
   $('#launch-sub').textContent = p.name;
   renderDock();
 }
@@ -234,6 +240,8 @@ function go(view) {
   const navView = view === 'compare' ? 'profiles' : view;
   $$('#nav a').forEach(a => a.classList.toggle('active', a.dataset.view === navView));
   if (view !== 'logs') api('logs:stopTail').catch(() => {});
+  if (activeViewer && view !== 'content') { activeViewer.dispose(); activeViewer = null; }
+  if (view === 'content' && S.view !== 'content') S.content.detail = null;
   closeDrawer();
   VIEWS[view]();
 }
@@ -246,7 +254,7 @@ VIEWS.installed = async () => {
   await refreshProfile();
   const p = S.profile;
   const updates = p.mods.filter(m => m.update);
-  const mods = p.mods.filter(m => !m.isDependency), deps = p.mods.filter(m => m.isDependency);
+  const mods = p.mods.filter(m => !m.isDependency && m.source !== 'tool'), deps = p.mods.filter(m => m.isDependency && m.source !== 'tool');
   $('#main').innerHTML = header('Installed', '',
     `${updates.length ? `<button class="btn primary" id="upd-all">${ic('up')}Update ${updates.length === 1 ? '1 mod' : 'all ' + updates.length}</button>` : ''}
      <button class="btn" id="btn-local">${ic('file')}Install from file</button>
@@ -292,8 +300,8 @@ function drawInstalled() {
   const q = S.installedFilter.toLowerCase();
   const match = m => !q || m.full_name.toLowerCase().includes(q) || (m.description || '').toLowerCase().includes(q);
   const sorter = (a, b) => (!!b.update - !!a.update) || short(a.full_name).localeCompare(short(b.full_name));
-  const mods = S.profile.mods.filter(m => !m.isDependency && match(m)).sort(sorter);
-  const deps = S.profile.mods.filter(m => m.isDependency && match(m)).sort(sorter);
+  const mods = S.profile.mods.filter(m => !m.isDependency && m.source !== 'tool' && match(m)).sort(sorter);
+  const deps = S.profile.mods.filter(m => m.isDependency && m.source !== 'tool' && match(m)).sort(sorter);
   const pend = S.profile.pendingCustom || [];
   body.innerHTML = (pend.length ? `<div class="callout warn">${ic('warn')}<div><b>${pend.length === 1 ? 'One custom mod is' : pend.length + ' custom mods are'} missing</b><span>${pend.map(c => esc(short(c.id)) + (c.version ? ' ' + esc(c.version) : '')).join(', ')}. Get the ${pend.length === 1 ? 'file' : 'files'} from whoever shared this modpack and add ${pend.length === 1 ? 'it' : 'them'} under Custom mods.</span></div><button class="btn sm" id="go-custom">Add custom mods</button></div>` : '') +
     (mods.length ? `<div class="group-h">Mods <span>${mods.length}</span></div><div class="manifest">${mods.map(modRow).join('')}</div>` : '') +
@@ -896,6 +904,154 @@ VIEWS.custom = async () => {
   });
 };
 
+// ================= CONTENT =================
+const CKINDS = [['creatures', 'Bestiary', 'creature'], ['moons', 'Moons', 'moon'], ['items', 'Items', 'item'], ['cosmetics', 'Cosmetics', 'cosmetic']];
+S.content = { tab: 'creatures', q: '', src: '', detail: null };
+const rarityWord = r => r >= 40 ? 'Common' : r >= 15 ? 'Uncommon' : 'Rare';
+const whereWord = w => ({ inside: 'Inside the facility', outside: 'Outside at night', daytime: 'Outside in daytime' }[w] || w);
+VIEWS.content = async () => {
+  const c = S.contentData = await api('content:get');
+  const base = `quota-content://p/${encodeURIComponent(c.profile)}/`;
+  S.contentBase = base;
+  if (c.state !== 'ready') {
+    $('#main').innerHTML = header('Content', `What’s inside ${esc(c.profile)}: creatures, moons, items and cosmetics.`) + `<div class="body"><div class="ct-intro">
+      <div class="ct-art">${['creature', 'moon', 'item', 'cosmetic'].map((k, i) => `<div class="ct-art-tile" style="--d:${i}">${ic(['bug', 'compass', 'box', 'layers'][i])}</div>`).join('')}</div>
+      ${c.state === 'off' ? `<h2>See everything this modpack adds</h2>
+        <p>Turn this on and Quota adds a small helper mod, Quota Content Scanner, to <b>${esc(c.profile)}</b>. The next time you’re on the ship, it lists every creature, moon, item and cosmetic the game has loaded, base game and mods alike, with stats and 3D models from your own game files.</p>
+        <ul class="ct-points"><li>${ic('check')}Only for this modpack, and only if you turn it on</li><li>${ic('check')}Nothing is uploaded, and the helper is left out of anything you share</li><li>${ic('check')}You can turn it off again here at any time</li></ul>
+        ${c.available ? `<button class="btn primary" id="ct-on">${ic('plus')}Turn on for ${esc(c.profile)}</button>` : '<p class="faint">This build of Quota doesn’t include the content scanner.</p>'}`
+      : `<h2>Start the game once</h2>
+        <p>The helper is installed in <b>${esc(c.profile)}</b>. Start the game with this modpack and load into the ship. After a few seconds everything is listed here. It only scans again when your mods change.</p>
+        <div style="display:flex;gap:8px;justify-content:center"><button class="btn primary" id="ct-play">${ic('play')}Play modded</button><button class="btn quiet" id="ct-off">Turn off</button></div>`}
+    </div></div>`;
+    if ($('#ct-on')) $('#ct-on').onclick = async () => { await busy('Adding the helper…', () => api('content:enable')); await refreshProfile(); toast('Content scanning is on for ' + c.profile, 'ok'); VIEWS.content(); };
+    if ($('#ct-play')) $('#ct-play').onclick = () => launch(false);
+    if ($('#ct-off')) $('#ct-off').onclick = contentOff;
+    return;
+  }
+  if (S.content.detail) return contentDetail(S.content.detail.kind, S.content.detail.id);
+  const d = c.data, st = S.content;
+  const sources = [...new Set(CKINDS.flatMap(([k]) => (d[k] || []).map(e => e.source || '')))].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
+  $('#main').innerHTML = header('Content', `${esc(c.profile)}, scanned ${ago(d.scannedAt)}.`,
+    `<button class="btn icon" id="ct-menu" title="More">${ic('more')}</button>`) +
+    (c.stale ? `<div class="callout warn" style="margin:0 28px 14px">${ic('warn')}<div><b>Your mods changed since the last scan</b><span>${plural(c.changedMods, 'mod')} added or updated. Start the game and load into the ship to refresh this list.</span></div></div>` : '') +
+    `<div class="bar"><div class="seg">${CKINDS.map(([k, l]) => `<button data-ck="${k}" class="${st.tab === k ? 'on' : ''}">${l} <span class="faint">${(d[k] || []).length}</span></button>`).join('')}</div>
+      ${searchBox('ct-q', 'Search ' + CKINDS.find(x => x[0] === st.tab)[1].toLowerCase(), st.q)}
+      <select id="ct-src"><option value="">Base game and all mods</option><option value="__mods" ${st.src === '__mods' ? 'selected' : ''}>Only from mods</option>${sources.filter(Boolean).map(s => `<option ${st.src === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}${sources.includes('') ? `<option value="__base" ${st.src === '__base' ? 'selected' : ''}>Base game only</option>` : ''}</select></div>
+    <div class="body" id="ct-body"></div>`;
+  $$('[data-ck]').forEach(b => b.onclick = () => { st.tab = b.dataset.ck; st.q = ''; VIEWS.content(); });
+  $('#ct-q').oninput = e => { st.q = e.target.value; drawContentGrid(); };
+  $('#ct-src').onchange = e => { st.src = e.target.value; drawContentGrid(); };
+  $('#ct-menu').onclick = e => menu(e.currentTarget, [
+    { label: 'Scan again on next launch', icon: 'refresh', run: async () => { await api('content:rescan'); toast('The list refreshes the next time you load into the ship', 'ok'); } },
+    { label: 'Turn off for this modpack', icon: 'x', danger: true, run: contentOff },
+  ]);
+  drawContentGrid();
+};
+async function contentOff() {
+  const r = await modal({ title: 'Turn off content scanning?', body: `<p>The helper mod is removed from ${esc(S.profile.name)}.</p><p><label class="check"><input type="checkbox" id="ko-keep"> Keep the list I already have</label></p>`, buttons: [{ label: 'Cancel', value: null, quiet: true }, { label: 'Turn off', danger: true, value: bg => ({ keepData: $('#ko-keep', bg).checked }) }] });
+  if (!r) return;
+  await api('content:disable', r); await refreshProfile(); toast('Content scanning turned off', 'ok'); VIEWS.content();
+}
+function contentThumbUrl(e) {
+  if (e.image) return S.contentBase + e.image;
+  if (S.contentData.thumbs.includes(e.id)) return S.contentBase + 'thumbs/' + e.id + '.png';
+  return null;
+}
+function sourceChip(src) {
+  if (!src) return '<span class="src-chip base">Base game</span>';
+  const m = S.contentData.sourceMap[src];
+  return `<span class="src-chip" title="${esc(src)}">${m && m.icon ? `<img src="${esc(m.icon)}" alt="">` : ''}${esc(m ? short(m.id) : src.replace(/^.*?-/, ''))}</span>`;
+}
+function contentFacts(kind, e) {
+  if (kind === 'creatures') return [e.canDie === false ? 'Can’t be killed' : e.hp != null ? `${e.hp} HP` : '', whereWord(e.where).replace(' the facility', '').replace(' at night', '')];
+  if (kind === 'moons') return [e.risk ? `Risk ${e.risk}` : '', e.price ? `${e.price} credits` : 'Free'];
+  if (kind === 'items') return [e.value ? `${e.value.min}–${e.value.max} value` : e.store ? `${e.store.price} credits` : '', `${e.weight} lb`];
+  return [e.type === 'suit' ? 'Suit' : e.type === 'furniture' ? 'Furniture' : 'Upgrade', e.price != null ? `${e.price} credits` : ''];
+}
+function drawContentGrid() {
+  const st = S.content, d = S.contentData.data, body = $('#ct-body');
+  const q = st.q.toLowerCase();
+  const list = (d[st.tab] || []).filter(e => (!q || (e.name + ' ' + (e.source || '')).toLowerCase().includes(q))
+    && (!st.src || (st.src === '__mods' ? !!e.source : st.src === '__base' ? !e.source : e.source === st.src)))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  if (!list.length) { body.innerHTML = emptyState('Nothing here', q || st.src ? 'Nothing matches your search or filter.' : 'This modpack has nothing in this category.'); return; }
+  const kind = CKINDS.find(x => x[0] === st.tab)[2];
+  body.innerHTML = `<div class="ct-grid ${st.tab}">${list.map(e => { const t = contentThumbUrl(e); return `
+    <button class="ct-card" data-cid="${esc(e.id)}">
+      <div class="ct-pic ${kind}" data-model="${e.model && !t ? esc(e.model) : ''}">${t ? `<img src="${esc(t)}" alt="" loading="lazy">` : e.model ? '<div class="ct-spin"></div>' : `<div class="ct-none">${ic(kind === 'moon' ? 'compass' : kind === 'creature' ? 'bug' : 'box')}</div>`}</div>
+      <div class="ct-name">${esc(e.name)}</div>
+      <div class="ct-facts">${contentFacts(st.tab, e).filter(Boolean).map(f => `<span>${esc(f)}</span>`).join('')}</div>
+      <div class="ct-src">${sourceChip(e.source)}</div>
+    </button>`; }).join('')}</div>`;
+  $$('.ct-card', body).forEach(b => b.onclick = () => { S.content.detail = { kind: st.tab, id: b.dataset.cid }; contentDetail(st.tab, b.dataset.cid); });
+  // lazy thumbnails for model-only entries
+  const io = new IntersectionObserver(async entries => {
+    for (const en of entries) {
+      if (!en.isIntersecting) continue;
+      io.unobserve(en.target);
+      const pic = en.target, model = pic.dataset.model, id = pic.closest('.ct-card').dataset.cid;
+      const viewer = await import('./viewer.js');
+      const url = await viewer.thumbnail(S.contentBase + model, { accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), kind });
+      if (!url) { pic.innerHTML = `<div class="ct-none">${ic('box')}</div>`; continue; }
+      pic.innerHTML = `<img src="${url}" alt="">`;
+      S.contentData.thumbs.push(id);
+      api('content:saveThumb', id, url).catch(() => {});
+    }
+  }, { root: body, rootMargin: '200px' });
+  $$('.ct-pic[data-model]:not([data-model=""])', body).forEach(p => io.observe(p));
+}
+
+let activeViewer = null;
+async function contentDetail(kind, id) {
+  const d = S.contentData.data;
+  const e = (d[kind] || []).find(x => x.id === id);
+  if (!e) { S.content.detail = null; return VIEWS.content(); }
+  const k = CKINDS.find(x => x[0] === kind)[2];
+  const find = (kk, name) => (d[kk] || []).find(x => x.name === name);
+  const link = (kk, name, extra = '') => { const t = find(kk, name); return t ? `<button class="ct-link" data-go="${kk}|${esc(t.id)}">${esc(name)}</button>${extra}` : `<span>${esc(name)}</span>${extra}`; };
+  const bar = r => `<span class="rar" title="Spawn weight ${r}"><i style="width:${Math.min(100, r)}%"></i></span><small>${rarityWord(r)}</small>`;
+  let stats = [], sections = '';
+  if (kind === 'creatures') {
+    stats = [['Where', whereWord(e.where)], ['Health', e.canDie === false ? 'Can’t be killed' : e.hp != null ? `${e.hp} HP` : 'Unknown'], ['Danger', e.power ? `${e.power} power` : '–'], ['At once', e.maxCount ? `Up to ${e.maxCount}` : '–'], ['Stun', e.stunnable ? 'Can be stunned' : 'Not stunnable']];
+    if (e.bestiary) sections += `<div class="d-sec">Bestiary entry</div><blockquote class="ct-quote">${esc(e.bestiary)}</blockquote>`;
+    if (e.spawns && e.spawns.length) sections += `<div class="d-sec">Shows up on</div><div class="ct-rows">${e.spawns.sort((a, b) => b.rarity - a.rarity).map(s => `<div>${link('moons', s.moon)}<span class="ct-where">${esc(whereWord(s.where || e.where))}</span>${bar(s.rarity)}</div>`).join('')}</div>`;
+  } else if (kind === 'moons') {
+    stats = [['Risk', e.risk || '–'], ['Route', e.price ? `${e.price} credits` : 'Free'], ['Scrap', e.scrap ? `${e.scrap.min}–${e.scrap.max} items` : '–'], ['Total value', e.scrap && e.scrap.maxValue ? `${e.scrap.minValue}–${e.scrap.maxValue}` : '–'], ['Day cycle', e.hasTime === false ? 'No clock' : 'Normal']];
+    if (e.description) sections += `<div class="d-sec">Description</div><p class="ct-text">${esc(e.description)}</p>`;
+    if (e.weathers && e.weathers.length) sections += `<div class="d-sec">Possible weather</div><div class="ct-chips">${e.weathers.map(w => `<span class="pill">${esc(w)}</span>`).join('')}</div>`;
+    if (e.interiors && e.interiors.length) sections += `<div class="d-sec">Interiors</div><div class="ct-rows">${e.interiors.map(x => `<div><span>${esc(x.name)}</span><span></span>${bar(Math.round(100 * x.rarity / Math.max(...e.interiors.map(y => y.rarity))))}</div>`).join('')}</div>`;
+    if (e.creatures && e.creatures.length) sections += `<div class="d-sec">Creatures</div><div class="ct-rows">${e.creatures.sort((a, b) => b.rarity - a.rarity).map(x => `<div>${link('creatures', x.name)}<span class="ct-where">${esc(whereWord(x.where))}</span>${bar(x.rarity)}</div>`).join('')}</div>`;
+    if (e.items && e.items.length) sections += `<div class="d-sec">Scrap you’ll find</div><div class="ct-rows">${e.items.sort((a, b) => b.rarity - a.rarity).map(x => `<div>${link('items', x.name)}<span></span>${bar(x.rarity)}</div>`).join('')}</div>`;
+  } else if (kind === 'items') {
+    stats = [['Value', e.value ? `${e.value.min}–${e.value.max}` : '–'], ['Weight', `${e.weight} lb`], ['Hands', e.twoHanded ? 'Two-handed' : 'One hand'], ['Metal', e.conductive ? 'Conducts lightning' : 'No'], ['Store', e.store ? `${e.store.price} credits` : 'Not sold']];
+    if (e.battery) stats.push(['Battery', 'Needs charging']);
+    if (e.tooltips && e.tooltips.length) sections += `<div class="d-sec">Controls</div><div class="ct-chips">${e.tooltips.map(t => `<span class="pill">${esc(t)}</span>`).join('')}</div>`;
+    if (e.spawns && e.spawns.length) sections += `<div class="d-sec">Found on</div><div class="ct-rows">${e.spawns.sort((a, b) => b.rarity - a.rarity).map(s => `<div>${link('moons', s.moon)}<span></span>${bar(s.rarity)}</div>`).join('')}</div>`;
+  } else {
+    stats = [['Type', e.type === 'suit' ? 'Suit' : e.type === 'furniture' ? 'Ship furniture' : 'Ship upgrade'], ['Price', e.price != null ? `${e.price} credits` : 'Not sold'], ['In stock', e.alwaysInStock ? 'Always' : 'Rotates'], ['Placeable', e.placeable ? 'Yes' : 'No']];
+  }
+  const pic = contentThumbUrl(e);
+  $('#main').innerHTML = `<div class="ct-detail">
+    <div class="ct-stage ${k}"><button class="btn quiet ct-back" id="ct-back">${ic('chev', 'back')}Back to ${CKINDS.find(x => x[0] === kind)[1].toLowerCase()}</button>
+      <div class="ct-view" id="ct-view">${e.model ? '<div class="ct-spin"></div>' : pic ? `<img src="${esc(pic)}" alt="" class="${e.type === 'suit' ? 'swatch' : ''}">` : `<div class="ct-none big">${ic('box')}</div>`}</div>
+      ${e.model ? '<div class="ct-hint">Drag to turn, scroll to zoom</div>' : ''}</div>
+    <div class="ct-info">
+      <div class="ct-kind">${{ creatures: 'Creature', moons: 'Moon', items: e.scrap ? 'Scrap item' : 'Item', cosmetics: 'Cosmetic' }[kind]}</div>
+      <h1>${esc(e.name)}</h1>
+      <div class="ct-from">Added by ${sourceChip(e.source)}</div>
+      <div class="ct-stats">${stats.map(([l, v]) => `<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+      ${sections}
+    </div></div>`;
+  $('#ct-back').onclick = () => { if (activeViewer) activeViewer.dispose(); activeViewer = null; S.content.detail = null; VIEWS.content(); };
+  $$('[data-go]').forEach(b => b.onclick = () => { const [kk, iid] = b.dataset.go.split('|'); if (activeViewer) activeViewer.dispose(); activeViewer = null; S.content.detail = { kind: kk, id: iid }; S.content.tab = kk; contentDetail(kk, iid); });
+  if (e.model) {
+    if (activeViewer) activeViewer.dispose();
+    const viewer = await import('./viewer.js');
+    activeViewer = await viewer.mountViewer($('#ct-view'), S.contentBase + e.model, { accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), kind: k });
+  }
+}
+
 // ================= HISTORY (snapshots) =================
 VIEWS.history = async () => {
   const list = await api('snap:list');
@@ -1322,6 +1478,7 @@ VIEWS.settings = async () => {
       ${row('Mod list density', '', `<div class="seg"><button data-dens="comfortable" class="${s.density !== 'compact' ? 'on' : ''}">Comfortable</button><button data-dens="compact" class="${s.density === 'compact' ? 'on' : ''}">Compact</button></div>`)}
       ${row('Interface sounds', 'Soft clicks and chimes as you use Quota.', `${tg('sounds')}<input type="range" id="vol" min="0" max="100" value="${Math.round((s.volume ?? 0.35) * 100)}" ${s.sounds === false ? 'disabled' : ''}><span class="faint" id="vol-n">${Math.round((s.volume ?? 0.35) * 100)}%</span>`)}
       ${row('Startup animation', '', tg('startupAnimation'))}
+      ${row('Content tab', 'Shows the creatures, moons, items and cosmetics in a modpack. The helper mod is only added to a modpack when you turn it on there.', tg('contentTab'))}
       ${row('Guided tour', 'See the quick introduction again.', `<button class="btn sm" id="tour-again">Show the tour</button>`)}
       ${row('Text size', '', `<select data-sel="uiScale">${[[0.9, 'Small'], [1, 'Default'], [1.1, 'Large'], [1.2, 'Larger']].map(([v, l]) => `<option value="${v}" ${+s.uiScale === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
     </section>
@@ -1674,4 +1831,4 @@ async function boot() {
 }
 boot();
 
-window.__quota = { applyTheme, startTour, sfx, whatsNewDialog, cleanupDialog, presetsDialog, savePresetDialog, restoreSnapshot, snapshotDiff, updateDialog, addCustomDialog, exportForEdit, importPreview, shareDialog, showConsole, exportModlistDialog, go, S, installFlow, openDetail, refreshProfile, modal, menu, setSetting };
+window.__quota = { contentDetail, applyTheme, startTour, sfx, whatsNewDialog, cleanupDialog, presetsDialog, savePresetDialog, restoreSnapshot, snapshotDiff, updateDialog, addCustomDialog, exportForEdit, importPreview, shareDialog, showConsole, exportModlistDialog, go, S, installFlow, openDetail, refreshProfile, modal, menu, setSetting };

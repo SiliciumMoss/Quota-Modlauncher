@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Quota Content Scanner: a small BepInEx plugin that records what creatures, moons,
+       items and cosmetics the game has loaded, for Quota's Content tab.
+       Build: dotnet build -c Release  (restores BepInEx + Unity references from NuGet) -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>QuotaContentScanner</AssemblyName>
+    <RootNamespace>QuotaContentScanner</RootNamespace>
+    <Version>1.0.0</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(QuotaStubs)' != 'true'">
+    <RestoreAdditionalProjectSources>https://api.nuget.org/v3/index.json;https://nuget.bepinex.dev/v3/index.json</RestoreAdditionalProjectSources>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(QuotaStubs)' != 'true'">
+    <PackageReference Include="BepInEx.Core" Version="5.4.21" PrivateAssets="all" />
+    <PackageReference Include="UnityEngine.Modules" Version="2022.3.9" IncludeAssets="compile" PrivateAssets="all" />
+  </ItemGroup>
+  <!-- Offline compile check against minimal stand-ins of the BepInEx/Unity API -->
+  <ItemGroup Condition="'$(QuotaStubs)' == 'true'">
+    <Compile Include="../stubs/*.cs" />
+  </ItemGroup>
+</Project>

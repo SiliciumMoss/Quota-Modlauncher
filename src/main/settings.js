@@ -11,7 +11,7 @@ const DEFAULTS = {
   nexusApiKey: '', nexusEnabled: false, handleNxm: true,
   showNsfw: false, showDeprecated: false,
   appLogLevel: 'info', logPanelOnLaunch: false, followGameLog: true, showConsoleOnLaunch: true, consoleHeight: 300,
-  theme: 'system', accent: '#f2c12e', density: 'comfortable', snapshotsKeep: 25, sounds: true, volume: 0.35, startupAnimation: true, tourDone: false, deckMode: 'auto', gamepad: true, browseView: 'grid', uiScale: 1,
+  theme: 'system', accent: '#f2c12e', density: 'comfortable', snapshotsKeep: 25, contentTab: true, sounds: true, volume: 0.35, startupAnimation: true, tourDone: false, deckMode: 'auto', gamepad: true, browseView: 'grid', uiScale: 1,
   autoCheckUpdates: true, closeOnLaunch: false,
   compatRulesUrl: '', compatRules: [],
   gameVersions: null, // user overrides of the version table

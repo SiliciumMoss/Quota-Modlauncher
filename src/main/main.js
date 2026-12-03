@@ -474,6 +474,74 @@ h('config:writeRaw', (rel, text) => { fs.writeFileSync(path.join(profiles.dir(ac
 // logs
 h('logs:app', () => log.buffer);
 
+// content tab
+const SCANNER_ID = 'Quota-ContentScanner';
+function scannerDll() {
+  const cands = [path.join(process.resourcesPath || '', 'content-scanner', 'QuotaContentScanner.dll'), path.join(__dirname, '../../plugin/QuotaContentScanner/bin/Release/QuotaContentScanner.dll'), path.join(__dirname, '../../plugin/QuotaContentScanner/bin/QuotaContentScanner.dll')];
+  return cands.find(f => fs.existsSync(f)) || null;
+}
+h('content:get', () => {
+  const p = activeProfile();
+  const dir = path.join(profiles.dir(p.name), '.quota', 'content');
+  const helper = p.mods.some(m => m.full_name === SCANNER_ID);
+  const file = path.join(dir, 'content.json');
+  const available = !!scannerDll() || !!DEMO;
+  if (!fs.existsSync(file)) return { state: helper ? 'waiting' : 'off', helper, available, profile: p.name };
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const thumbs = fs.existsSync(path.join(dir, 'thumbs')) ? fs.readdirSync(path.join(dir, 'thumbs')).map(f => f.replace(/\.png$/, '')) : [];
+  const scanned = Date.parse(data.scannedAt) || 0;
+  const changedMods = p.mods.filter(m => m.full_name !== SCANNER_ID && (m.installedAt || 0) > scanned + 60000).length;
+  // match "source" strings to installed mods for icons and links
+  const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const mods = p.mods.filter(m => m.full_name !== SCANNER_ID);
+  const sourceMap = {};
+  for (const kind of ['creatures', 'moons', 'items', 'cosmetics']) for (const e of data[kind] || []) {
+    if (!e.source || sourceMap[e.source] !== undefined) continue;
+    const n = norm(e.source);
+    const hit = mods.find(m => norm(m.full_name) === n) || mods.find(m => norm(m.full_name.split('-').slice(1).join('-')) === n) || mods.find(m => n.includes(norm(m.full_name.split('-').slice(1).join('-'))) && norm(m.full_name.split('-').slice(1).join('-')).length > 3);
+    sourceMap[e.source] = hit ? { id: hit.full_name, icon: hit.icon || '' } : null;
+  }
+  return { state: 'ready', helper, available, profile: p.name, data, thumbs, stale: helper && changedMods > 0, changedMods, sourceMap };
+});
+h('content:enable', async () => {
+  const p = activeProfile();
+  const pdir = profiles.dir(p.name);
+  const dest = path.join(pdir, 'BepInEx', 'plugins', SCANNER_ID);
+  fs.mkdirSync(dest, { recursive: true });
+  const dll = scannerDll();
+  if (dll) fs.copyFileSync(dll, path.join(dest, 'QuotaContentScanner.dll'));
+  else if (DEMO) fs.writeFileSync(path.join(dest, 'QuotaContentScanner.dll'), 'demo');
+  else throw new Error('This build of Quota doesn’t include the content scanner.');
+  const fresh = profiles.read(p.name);
+  fresh.mods = fresh.mods.filter(m => m.full_name !== SCANNER_ID);
+  fresh.mods.push({ full_name: SCANNER_ID, version: '1.0.0', enabled: true, source: 'tool', isTool: true, files: [`BepInEx/plugins/${SCANNER_ID}/QuotaContentScanner.dll`], installedAt: Date.now(), description: 'Lists the content of this modpack for Quota’s Content tab.', deps: [] });
+  profiles.write(fresh);
+  if (DEMO) { // demo: pretend the game was started once
+    const src = path.join(__dirname, '../../scripts/demo-content');
+    const out = path.join(pdir, '.quota', 'content');
+    fs.rmSync(out, { recursive: true, force: true });
+    fs.cpSync(src, out, { recursive: true });
+    const j = JSON.parse(fs.readFileSync(path.join(out, 'content.json'), 'utf8')); j.scannedAt = new Date().toISOString(); fs.writeFileSync(path.join(out, 'content.json'), JSON.stringify(j));
+  }
+  return true;
+});
+h('content:disable', ({ keepData = false } = {}) => {
+  const p = activeProfile();
+  if (p.mods.some(m => m.full_name === SCANNER_ID)) profiles.uninstall(p.name, SCANNER_ID, {});
+  fs.rmSync(path.join(profiles.dir(p.name), 'BepInEx', 'plugins', SCANNER_ID), { recursive: true, force: true });
+  if (!keepData) fs.rmSync(path.join(profiles.dir(p.name), '.quota', 'content'), { recursive: true, force: true });
+  return true;
+});
+h('content:saveThumb', (id, dataUrl) => {
+  const p = activeProfile();
+  const dir = path.join(profiles.dir(p.name), '.quota', 'content', 'thumbs');
+  fs.mkdirSync(dir, { recursive: true });
+  const safe = String(id).replace(/[^a-z0-9-]/gi, '');
+  fs.writeFileSync(path.join(dir, safe + '.png'), Buffer.from(String(dataUrl).split(',')[1] || '', 'base64'));
+  return true;
+});
+h('content:rescan', () => { const sig = path.join(profiles.dir(activeProfile().name), '.quota', 'content', 'signature.txt'); fs.rmSync(sig, { force: true }); return true; });
+
 // snapshots
 h('snap:list', () => profiles.listSnapshots(activeProfile().name));
 h('snap:detail', id => profiles.snapshotDetail(activeProfile().name, id));
@@ -693,8 +761,21 @@ function startGameWatch() {
 }
 
 // demo icon protocol: draws a deterministic glyph for placeholder mods
-protocol.registerSchemesAsPrivileged([{ scheme: 'quota-demo', privileges: { standard: true, secure: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: 'quota-demo', privileges: { standard: true, secure: true } }, { scheme: 'quota-content', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 app.whenReady().then(() => {
+  // Serves a modpack's scanned content files: quota-content://p/<profile>/<path>
+  protocol.handle('quota-content', req => {
+    try {
+      const u = new URL(req.url);
+      const parts = u.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+      const prof = parts.shift();
+      const base = path.join(profiles.dir(prof), '.quota', 'content');
+      const file = path.resolve(base, ...parts);
+      if (!file.startsWith(path.resolve(base) + path.sep) || !fs.existsSync(file)) return new Response('Not found', { status: 404 });
+      const type = file.endsWith('.png') ? 'image/png' : file.endsWith('.glb') ? 'model/gltf-binary' : file.endsWith('.json') ? 'application/json' : 'application/octet-stream';
+      return new Response(fs.readFileSync(file), { headers: { 'content-type': type, 'access-control-allow-origin': '*' } });
+    } catch { return new Response('Bad request', { status: 400 }); }
+  });
   protocol.handle('quota-demo', req => {
     const name = decodeURIComponent(new URL(req.url).pathname.slice(1));
     let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;

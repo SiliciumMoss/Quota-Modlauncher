@@ -1,0 +1,854 @@
+{
+ "format": "quota-content",
+ "version": 1,
+ "scannedAt": "2026-12-03T09:40:00Z",
+ "game": {
+  "version": 73
+ },
+ "scanner": "1.0.0",
+ "scrapValueMultiplier": 1,
+ "demo": true,
+ "creatures": [
+  {
+   "id": "creature-vent-grub",
+   "name": "Vent Grub",
+   "source": "Hollowtide-FaunaPack",
+   "where": "inside",
+   "power": 1,
+   "maxCount": 2,
+   "hp": 2,
+   "canDie": true,
+   "stunnable": true,
+   "bestiary": "Pale larvae that nest in warm ducts. They are harmless one at a time and dangerous in a swarm. They flee from light and bite at ankles in the dark.",
+   "spawns": [
+    {
+     "moon": "Cinder",
+     "rarity": 15,
+     "where": "inside"
+    },
+    {
+     "moon": "Ashfall",
+     "rarity": 15,
+     "where": "inside"
+    },
+    {
+     "moon": "Hollow Reach",
+     "rarity": 8,
+     "where": "inside"
+    },
+    {
+     "moon": "Brine",
+     "rarity": 60,
+     "where": "inside"
+    }
+   ],
+   "model": "models/creature-vent-grub.glb",
+   "image": null
+  },
+  {
+   "id": "creature-lantern-moth",
+   "name": "Lantern Moth",
+   "source": "Hollowtide-FaunaPack",
+   "where": "outside",
+   "power": 2,
+   "maxCount": 2,
+   "hp": 4,
+   "canDie": true,
+   "stunnable": true,
+   "bestiary": "Large night fliers drawn to any light source. A lit flashlight will bring them circling, and their dust makes it hard to see for several seconds.",
+   "spawns": [
+    {
+     "moon": "Ashfall",
+     "rarity": 15,
+     "where": "outside"
+    },
+    {
+     "moon": "Cinder",
+     "rarity": 15,
+     "where": "outside"
+    },
+    {
+     "moon": "Brine",
+     "rarity": 60,
+     "where": "outside"
+    },
+    {
+     "moon": "Hollow Reach",
+     "rarity": 60,
+     "where": "outside"
+    }
+   ],
+   "model": "models/creature-lantern-moth.glb",
+   "image": null
+  },
+  {
+   "id": "creature-scrap-golem",
+   "name": "Scrap Golem",
+   "source": "Hollowtide-FaunaPack",
+   "where": "inside",
+   "power": 3,
+   "maxCount": 3,
+   "hp": 12,
+   "canDie": true,
+   "stunnable": true,
+   "bestiary": "A slow walking heap of salvage held together by something that hums. It only moves when nobody is carrying metal scrap nearby.",
+   "spawns": [
+    {
+     "moon": "Hollow Reach",
+     "rarity": 40,
+     "where": "inside"
+    },
+    {
+     "moon": "Brine",
+     "rarity": 60,
+     "where": "inside"
+    },
+    {
+     "moon": "Ashfall",
+     "rarity": 25,
+     "where": "inside"
+    },
+    {
+     "moon": "Cinder",
+     "rarity": 8,
+     "where": "inside"
+    }
+   ],
+   "model": "models/creature-scrap-golem.glb",
+   "image": null
+  },
+  {
+   "id": "creature-reed-stalker",
+   "name": "Reed Stalker",
+   "source": "Hollowtide-FaunaPack",
+   "where": "outside",
+   "power": 2,
+   "maxCount": 6,
+   "hp": 6,
+   "canDie": true,
+   "stunnable": true,
+   "bestiary": "Tall and thin, it stands perfectly still among reeds and dead trees. It follows from a distance and closes in when the crew splits up.",
+   "spawns": [
+    {
+     "moon": "Ashfall",
+     "rarity": 15,
+     "where": "outside"
+    },
+    {
+     "moon": "Hollow Reach",
+     "rarity": 25,
+     "where": "outside"
+    },
+    {
+     "moon": "Brine",
+     "rarity": 8,
+     "where": "outside"
+    },
+    {
+     "moon": "Cinder",
+     "rarity": 8,
+     "where": "outside"
+    }
+   ],
+   "model": "models/creature-reed-stalker.glb",
+   "image": null
+  },
+  {
+   "id": "creature-bog-puffer",
+   "name": "Bog Puffer",
+   "source": "Hollowtide-FaunaPack",
+   "where": "daytime",
+   "power": 1,
+   "maxCount": 6,
+   "hp": 3,
+   "canDie": true,
+   "stunnable": false,
+   "bestiary": "Inflates and drifts across wetlands in daylight. Popping one releases a cloud of irritating spores. Best left alone.",
+   "spawns": [
+    {
+     "moon": "Cinder",
+     "rarity": 8,
+     "where": "daytime"
+    },
+    {
+     "moon": "Brine",
+     "rarity": 15,
+     "where": "daytime"
+    }
+   ],
+   "model": "models/creature-bog-puffer.glb",
+   "image": null
+  },
+  {
+   "id": "creature-drill-crab",
+   "name": "Drill Crab",
+   "source": "Moonbase-ExtraMoons",
+   "where": "inside",
+   "power": 2,
+   "maxCount": 2,
+   "hp": 8,
+   "canDie": false,
+   "stunnable": true,
+   "bestiary": "Burrows through soft walls with a hardened drill-like claw. It cannot be killed, only driven back with loud noise.",
+   "spawns": [
+    {
+     "moon": "Hollow Reach",
+     "rarity": 60,
+     "where": "inside"
+    },
+    {
+     "moon": "Brine",
+     "rarity": 8,
+     "where": "inside"
+    }
+   ],
+   "model": "models/creature-drill-crab.glb",
+   "image": null
+  }
+ ],
+ "moons": [
+  {
+   "id": "moon-cinder",
+   "name": "Cinder",
+   "source": "Moonbase-ExtraMoons",
+   "risk": "B",
+   "price": 520,
+   "description": "Volcanic moon with rivers of cooling slag. Visibility is poor, the heat is real, and the scrap is worth it.",
+   "weathers": [
+    "Eclipsed",
+    "Stormy"
+   ],
+   "scrap": {
+    "min": 17,
+    "max": 30,
+    "minValue": 580,
+    "maxValue": 1090
+   },
+   "power": {
+    "inside": 8,
+    "outside": 5,
+    "daytime": 3
+   },
+   "hasTime": true,
+   "interiors": [
+    {
+     "name": "Processing Plant",
+     "rarity": 200
+    },
+    {
+     "name": "Service Tunnels",
+     "rarity": 150
+    }
+   ],
+   "creatures": [
+    {
+     "name": "Vent Grub",
+     "rarity": 15,
+     "where": "inside"
+    },
+    {
+     "name": "Lantern Moth",
+     "rarity": 15,
+     "where": "outside"
+    },
+    {
+     "name": "Scrap Golem",
+     "rarity": 8,
+     "where": "inside"
+    },
+    {
+     "name": "Reed Stalker",
+     "rarity": 8,
+     "where": "outside"
+    },
+    {
+     "name": "Bog Puffer",
+     "rarity": 8,
+     "where": "daytime"
+    }
+   ],
+   "items": [
+    {
+     "name": "Brass Kettle",
+     "rarity": 35
+    },
+    {
+     "name": "Signal Lantern",
+     "rarity": 5
+    },
+    {
+     "name": "Field Radio",
+     "rarity": 20
+    },
+    {
+     "name": "Gold Pocket Watch",
+     "rarity": 12
+    },
+    {
+     "name": "Barrel of Bolts",
+     "rarity": 35
+    }
+   ],
+   "model": "models/moon-cinder.glb",
+   "image": null
+  },
+  {
+   "id": "moon-hollow-reach",
+   "name": "Hollow Reach",
+   "source": "Moonbase-ExtraMoons",
+   "risk": "A",
+   "price": 340,
+   "description": "Frozen canyons and an abandoned relay station. Cold slows the crew down, so plan routes back to the ship.",
+   "weathers": [
+    "Foggy",
+    "Blizzard"
+   ],
+   "scrap": {
+    "min": 13,
+    "max": 22,
+    "minValue": 420,
+    "maxValue": 810
+   },
+   "power": {
+    "inside": 9,
+    "outside": 4,
+    "daytime": 3
+   },
+   "hasTime": true,
+   "interiors": [
+    {
+     "name": "Processing Plant",
+     "rarity": 200
+    },
+    {
+     "name": "Service Tunnels",
+     "rarity": 110
+    }
+   ],
+   "creatures": [
+    {
+     "name": "Vent Grub",
+     "rarity": 8,
+     "where": "inside"
+    },
+    {
+     "name": "Lantern Moth",
+     "rarity": 60,
+     "where": "outside"
+    },
+    {
+     "name": "Scrap Golem",
+     "rarity": 40,
+     "where": "inside"
+    },
+    {
+     "name": "Reed Stalker",
+     "rarity": 25,
+     "where": "outside"
+    },
+    {
+     "name": "Drill Crab",
+     "rarity": 60,
+     "where": "inside"
+    }
+   ],
+   "items": [
+    {
+     "name": "Brass Kettle",
+     "rarity": 20
+    },
+    {
+     "name": "Signal Lantern",
+     "rarity": 35
+    },
+    {
+     "name": "Copper Coil",
+     "rarity": 20
+    },
+    {
+     "name": "Tin Robot Toy",
+     "rarity": 5
+    },
+    {
+     "name": "Barrel of Bolts",
+     "rarity": 12
+    }
+   ],
+   "model": "models/moon-hollow-reach.glb",
+   "image": null
+  },
+  {
+   "id": "moon-brine",
+   "name": "Brine",
+   "source": "Moonbase-ExtraMoons",
+   "risk": "C",
+   "price": 120,
+   "description": "Shallow salt marsh around a sunken processing plant. Easy landing, wet feet.",
+   "weathers": [
+    "Rainy",
+    "Flooded"
+   ],
+   "scrap": {
+    "min": 21,
+    "max": 38,
+    "minValue": 740,
+    "maxValue": 1370
+   },
+   "power": {
+    "inside": 7,
+    "outside": 6,
+    "daytime": 3
+   },
+   "hasTime": true,
+   "interiors": [
+    {
+     "name": "Processing Plant",
+     "rarity": 200
+    },
+    {
+     "name": "Service Tunnels",
+     "rarity": 190
+    }
+   ],
+   "creatures": [
+    {
+     "name": "Vent Grub",
+     "rarity": 60,
+     "where": "inside"
+    },
+    {
+     "name": "Lantern Moth",
+     "rarity": 60,
+     "where": "outside"
+    },
+    {
+     "name": "Scrap Golem",
+     "rarity": 60,
+     "where": "inside"
+    },
+    {
+     "name": "Reed Stalker",
+     "rarity": 8,
+     "where": "outside"
+    },
+    {
+     "name": "Bog Puffer",
+     "rarity": 15,
+     "where": "daytime"
+    },
+    {
+     "name": "Drill Crab",
+     "rarity": 8,
+     "where": "inside"
+    }
+   ],
+   "items": [
+    {
+     "name": "Brass Kettle",
+     "rarity": 12
+    },
+    {
+     "name": "Field Radio",
+     "rarity": 12
+    },
+    {
+     "name": "Tin Robot Toy",
+     "rarity": 5
+    },
+    {
+     "name": "Gold Pocket Watch",
+     "rarity": 5
+    }
+   ],
+   "model": "models/moon-brine.glb",
+   "image": null
+  },
+  {
+   "id": "moon-ashfall",
+   "name": "Ashfall",
+   "source": "Moonbase-ExtraMoons",
+   "risk": "B+",
+   "price": 690,
+   "description": "Grey dunes buried under constant ash. Old mining equipment pokes through the drifts.",
+   "weathers": [
+    "Dust storm"
+   ],
+   "scrap": {
+    "min": 15,
+    "max": 26,
+    "minValue": 500,
+    "maxValue": 950
+   },
+   "power": {
+    "inside": 6,
+    "outside": 6,
+    "daytime": 3
+   },
+   "hasTime": true,
+   "interiors": [
+    {
+     "name": "Processing Plant",
+     "rarity": 200
+    },
+    {
+     "name": "Service Tunnels",
+     "rarity": 130
+    }
+   ],
+   "creatures": [
+    {
+     "name": "Vent Grub",
+     "rarity": 15,
+     "where": "inside"
+    },
+    {
+     "name": "Lantern Moth",
+     "rarity": 15,
+     "where": "outside"
+    },
+    {
+     "name": "Scrap Golem",
+     "rarity": 25,
+     "where": "inside"
+    },
+    {
+     "name": "Reed Stalker",
+     "rarity": 15,
+     "where": "outside"
+    }
+   ],
+   "items": [
+    {
+     "name": "Brass Kettle",
+     "rarity": 12
+    },
+    {
+     "name": "Signal Lantern",
+     "rarity": 5
+    },
+    {
+     "name": "Tin Robot Toy",
+     "rarity": 20
+    }
+   ],
+   "model": "models/moon-ashfall.glb",
+   "image": null
+  }
+ ],
+ "items": [
+  {
+   "id": "item-brass-kettle",
+   "name": "Brass Kettle",
+   "source": "NightShift-MoreScrapTypes",
+   "scrap": true,
+   "value": {
+    "min": 30,
+    "max": 62
+   },
+   "weight": 9,
+   "twoHanded": false,
+   "conductive": false,
+   "battery": false,
+   "weapon": false,
+   "store": null,
+   "tooltips": [
+    "Grab : [E]"
+   ],
+   "spawns": [
+    {
+     "moon": "Brine",
+     "rarity": 12
+    },
+    {
+     "moon": "Hollow Reach",
+     "rarity": 20
+    },
+    {
+     "moon": "Cinder",
+     "rarity": 35
+    },
+    {
+     "moon": "Ashfall",
+     "rarity": 12
+    }
+   ],
+   "model": "models/item-brass-kettle.glb",
+   "image": null
+  },
+  {
+   "id": "item-signal-lantern",
+   "name": "Signal Lantern",
+   "source": "NightShift-MoreScrapTypes",
+   "scrap": true,
+   "value": {
+    "min": 22,
+    "max": 48
+   },
+   "weight": 6,
+   "twoHanded": false,
+   "conductive": false,
+   "battery": false,
+   "weapon": false,
+   "store": null,
+   "tooltips": [
+    "Grab : [E]",
+    "Toggle : [LMB]"
+   ],
+   "spawns": [
+    {
+     "moon": "Ashfall",
+     "rarity": 5
+    },
+    {
+     "moon": "Hollow Reach",
+     "rarity": 35
+    },
+    {
+     "moon": "Cinder",
+     "rarity": 5
+    }
+   ],
+   "model": "models/item-signal-lantern.glb",
+   "image": null
+  },
+  {
+   "id": "item-copper-coil",
+   "name": "Copper Coil",
+   "source": "NightShift-MoreScrapTypes",
+   "scrap": true,
+   "value": {
+    "min": 40,
+    "max": 80
+   },
+   "weight": 18,
+   "twoHanded": true,
+   "conductive": true,
+   "battery": false,
+   "weapon": false,
+   "store": null,
+   "tooltips": [
+    "Grab : [E]"
+   ],
+   "spawns": [
+    {
+     "moon": "Hollow Reach",
+     "rarity": 20
+    }
+   ],
+   "model": "models/item-copper-coil.glb",
+   "image": null
+  },
+  {
+   "id": "item-field-radio",
+   "name": "Field Radio",
+   "source": "NightShift-MoreScrapTypes",
+   "scrap": true,
+   "value": {
+    "min": 55,
+    "max": 90
+   },
+   "weight": 14,
+   "twoHanded": false,
+   "conductive": false,
+   "battery": true,
+   "weapon": false,
+   "store": null,
+   "tooltips": [
+    "Grab : [E]",
+    "Toggle : [LMB]"
+   ],
+   "spawns": [
+    {
+     "moon": "Brine",
+     "rarity": 12
+    },
+    {
+     "moon": "Cinder",
+     "rarity": 20
+    }
+   ],
+   "model": "models/item-field-radio.glb",
+   "image": null
+  },
+  {
+   "id": "item-tin-robot-toy",
+   "name": "Tin Robot Toy",
+   "source": "NightShift-MoreScrapTypes",
+   "scrap": true,
+   "value": {
+    "min": 18,
+    "max": 40
+   },
+   "weight": 4,
+   "twoHanded": false,
+   "conductive": false,
+   "battery": false,
+   "weapon": false,
+   "store": null,
+   "tooltips": [
+    "Grab : [E]"
+   ],
+   "spawns": [
+    {
+     "moon": "Hollow Reach",
+     "rarity": 5
+    },
+    {
+     "moon": "Ashfall",
+     "rarity": 20
+    },
+    {
+     "moon": "Brine",
+     "rarity": 5
+    }
+   ],
+   "model": "models/item-tin-robot-toy.glb",
+   "image": null
+  },
+  {
+   "id": "item-gold-pocket-watch",
+   "name": "Gold Pocket Watch",
+   "source": "NightShift-MoreScrapTypes",
+   "scrap": true,
+   "value": {
+    "min": 70,
+    "max": 120
+   },
+   "weight": 2,
+   "twoHanded": false,
+   "conductive": true,
+   "battery": false,
+   "weapon": false,
+   "store": null,
+   "tooltips": [
+    "Grab : [E]"
+   ],
+   "spawns": [
+    {
+     "moon": "Brine",
+     "rarity": 5
+    },
+    {
+     "moon": "Cinder",
+     "rarity": 12
+    }
+   ],
+   "model": "models/item-gold-pocket-watch.glb",
+   "image": null
+  },
+  {
+   "id": "item-barrel-of-bolts",
+   "name": "Barrel of Bolts",
+   "source": "NightShift-MoreScrapTypes",
+   "scrap": true,
+   "value": {
+    "min": 60,
+    "max": 110
+   },
+   "weight": 42,
+   "twoHanded": true,
+   "conductive": true,
+   "battery": false,
+   "weapon": false,
+   "store": null,
+   "tooltips": [
+    "Grab : [E]"
+   ],
+   "spawns": [
+    {
+     "moon": "Hollow Reach",
+     "rarity": 12
+    },
+    {
+     "moon": "Cinder",
+     "rarity": 35
+    }
+   ],
+   "model": "models/item-barrel-of-bolts.glb",
+   "image": null
+  }
+ ],
+ "cosmetics": [
+  {
+   "id": "cosmetic-hazard-orange",
+   "name": "Hazard Orange",
+   "source": "Bracken-SuitPack",
+   "type": "suit",
+   "price": 60,
+   "alwaysInStock": false,
+   "placeable": false,
+   "image": "images/cosmetic-hazard-orange.png",
+   "model": null
+  },
+  {
+   "id": "cosmetic-night-shift-navy",
+   "name": "Night Shift Navy",
+   "source": "Bracken-SuitPack",
+   "type": "suit",
+   "price": 60,
+   "alwaysInStock": false,
+   "placeable": false,
+   "image": "images/cosmetic-night-shift-navy.png",
+   "model": null
+  },
+  {
+   "id": "cosmetic-field-camo",
+   "name": "Field Camo",
+   "source": "Bracken-SuitPack",
+   "type": "suit",
+   "price": 120,
+   "alwaysInStock": false,
+   "placeable": false,
+   "image": "images/cosmetic-field-camo.png",
+   "model": null
+  },
+  {
+   "id": "cosmetic-chrome-plating",
+   "name": "Chrome Plating",
+   "source": "Bracken-SuitPack",
+   "type": "suit",
+   "price": 90,
+   "alwaysInStock": false,
+   "placeable": false,
+   "image": "images/cosmetic-chrome-plating.png",
+   "model": null
+  },
+  {
+   "id": "cosmetic-arcade-cabinet",
+   "name": "Arcade Cabinet",
+   "source": "Nutcracker-ShipDecorPlus",
+   "type": "furniture",
+   "price": 220,
+   "alwaysInStock": false,
+   "placeable": true,
+   "image": null,
+   "model": "models/cosmetic-arcade-cabinet.glb"
+  },
+  {
+   "id": "cosmetic-potted-fern",
+   "name": "Potted Fern",
+   "source": "Nutcracker-ShipDecorPlus",
+   "type": "furniture",
+   "price": 60,
+   "alwaysInStock": true,
+   "placeable": true,
+   "image": null,
+   "model": "models/cosmetic-potted-fern.glb"
+  },
+  {
+   "id": "cosmetic-vending-machine",
+   "name": "Vending Machine",
+   "source": "Nutcracker-ShipDecorPlus",
+   "type": "furniture",
+   "price": 300,
+   "alwaysInStock": false,
+   "placeable": true,
+   "image": null,
+   "model": "models/cosmetic-vending-machine.glb"
+  }
+ ],
+ "stats": {
+  "models": 20,
+  "modelsSkipped": 0
+ }
+}

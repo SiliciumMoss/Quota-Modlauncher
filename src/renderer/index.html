@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https: quota-demo:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https: quota-demo: quota-content:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src 'self' quota-content: blob: data:" />
 <title>Quota</title>
 <link rel="stylesheet" href="../../node_modules/@fontsource/barlow/400.css" />
 <link rel="stylesheet" href="../../node_modules/@fontsource/barlow/500.css" />
@@ -52,6 +52,7 @@
       <a data-view="installed"><i data-icon="box"></i><span>Installed</span><b id="nav-installed-count"></b></a>
       <a data-view="online"><i data-icon="compass"></i><span>Browse</span></a>
       <a data-view="nexus"><i data-icon="hex"></i><span>Nexus Mods</span></a>
+      <a data-view="content"><i data-icon="cube"></i><span>Content</span></a>
       <a data-view="custom"><i data-icon="wrench"></i><span>Custom mods</span><b id="nav-custom-count" class="warn"></b></a>
       <hr>
       <a data-view="profiles"><i data-icon="layers"></i><span>Modpacks</span></a>

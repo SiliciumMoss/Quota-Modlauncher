@@ -40,6 +40,7 @@ function catalog() {
   L.push(pkg('Lumen', 'QuickTerminal', ['Misc', 'Client-side'], [ver('1.2.0', 190, [BEP], 700_000)], { rating: 90, desc: 'Lightweight terminal shortcuts.' }));
   L.push(pkg('Coilhead', 'FlashlightFix', ['Bug Fixes', 'Client-side'], [ver('1.0.6', 130, [BEP], 1_900_000)], { rating: 210, desc: 'Fixes flashlights turning off when switching items.' }));
   L.push(pkg('Moonbase', 'ExtraMoons', ['Moons', 'Server-side'], [ver('5.2.0', 555, [BEP, API, NET], 2_400_000), ver('5.0.0', 420, [BEP, API], 900_000), ver('4.1.0', 180, [BEP, API], 1_100_000)], { rating: 500, desc: 'Twelve new hand-built moons with unique weather.' }));
+  L.push(pkg('Hollowtide', 'FaunaPack', ['Monsters', 'Server-side'], [ver('1.3.0', 552, [BEP, API, NET], 980_000), ver('1.2.0', 470, [BEP, API], 300_000)], { rating: 260, desc: 'Six new creatures for inside and outside, with bestiary entries.' }));
   L.push(pkg('Moonbase', 'WeatherTweaks', ['Misc', 'Server-side'], [ver('2.0.3', 549, [BEP, API], 1_500_000)], { rating: 240, desc: 'Combined weathers and weather progression.' }));
   L.push(pkg('Quartermaster', 'ShipLoot', ['Misc', 'Client-side'], [ver('1.1.0', 90, [BEP], 2_100_000)], { rating: 330, desc: 'Shows total value of scrap on the ship.' }));
   L.push(pkg('Antenna', 'VoiceTweaks', ['Audio', 'Client-side'], [ver('0.9.8', 300, [BEP], 600_000)], { rating: 120, desc: 'Walkie-talkie range and voice falloff tweaks.' }));
