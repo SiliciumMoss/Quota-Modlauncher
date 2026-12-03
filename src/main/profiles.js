@@ -168,7 +168,7 @@ class Profiles {
     const file = item.localPath || path.join(dlDir, `${item.full_name}-${item.version}.zip`);
     if (!fs.existsSync(file)) {
       if (this.demo) this.demo.makeZip(item, file);
-      else await net.download(item.url, file, (r, t) => onProgress({ mod: item.full_name, received: r, total: t || item.size }), item.headers || {});
+      else await net.download(item.url, file, (r, t) => onProgress({ mod: item.full_name, received: r, bytes: t || item.size }), item.headers || {});
     }
     // Remove previous version files first (upgrade/downgrade)
     const prev = p.mods.find(m => m.full_name === item.full_name);

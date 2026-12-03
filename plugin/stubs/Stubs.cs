@@ -45,7 +45,7 @@ namespace UnityEngine
     public class GameObject : Object
     {
         public GameObject(string name) { }
-        public Transform transform; public bool activeSelf;
+        public Transform transform; public bool activeSelf; public int layer;
         public void SetActive(bool v) { }
         public T AddComponent<T>() where T : Component => default;
         public T GetComponent<T>() => default;
@@ -80,16 +80,32 @@ namespace UnityEngine
     {
         public static int Max(int a, int b) => a; public static float Max(float a, float b) => a; public static int Min(int a, int b) => a; public static float Min(float a, float b) => a;
         public static float Clamp(float v, float a, float b) => v; public static int RoundToInt(float f) => 0;
+        public static float HalfToFloat(ushort v) => 0;
+    }
+    public struct LayerMask { public static string LayerToName(int layer) => ""; }
+    public enum MeshTopology { Triangles = 0, Quads = 2, Lines = 3, LineStrip = 4, Points = 5 }
+    public class GraphicsBuffer : IDisposable
+    {
+        [Flags] public enum Target { Vertex = 1, Index = 2, Raw = 32 }
+        public int count, stride;
+        public void GetData(Array data) { }
+        public void Dispose() { }
     }
     public static class Application { public static string version => ""; }
-    public class Renderer : Component { public bool enabled; public Material[] sharedMaterials; }
+    public class Renderer : Component { public bool enabled; public Material[] sharedMaterials; public UnityEngine.Rendering.ShadowCastingMode shadowCastingMode; }
     public class MeshRenderer : Renderer { }
     public class SkinnedMeshRenderer : Renderer { public Mesh sharedMesh; public void BakeMesh(Mesh m, bool useScale) { } }
     public class MeshFilter : Component { public Mesh sharedMesh; }
     public class Mesh : Object
     {
-        public Vector3[] vertices, normals; public Vector2[] uv; public int subMeshCount; public bool isReadable;
+        public Vector3[] vertices, normals; public Vector2[] uv; public int subMeshCount; public bool isReadable; public int vertexCount;
         public int[] GetTriangles(int s) => new int[0];
+        public GraphicsBuffer.Target vertexBufferTarget, indexBufferTarget;
+        public UnityEngine.Rendering.IndexFormat indexFormat;
+        public GraphicsBuffer GetVertexBuffer(int i) => null; public GraphicsBuffer GetIndexBuffer() => null;
+        public UnityEngine.Rendering.VertexAttributeDescriptor[] GetVertexAttributes() => new UnityEngine.Rendering.VertexAttributeDescriptor[0];
+        public int GetVertexBufferStride(int stream) => 0; public int GetVertexAttributeOffset(UnityEngine.Rendering.VertexAttribute a) => 0;
+        public UnityEngine.Rendering.SubMeshDescriptor GetSubMesh(int i) => default;
     }
     public class Material : Object { public bool HasProperty(string n) => false; public Texture GetTexture(string n) => null; public Color GetColor(string n) => default; }
     public class Texture : Object { public int width, height; }
@@ -108,6 +124,15 @@ namespace UnityEngine
     public class Sprite : Object { public Texture2D texture; public Rect textureRect; }
     public class LODGroup : Component { public LOD[] GetLODs() => null; }
     public struct LOD { public Renderer[] renderers; }
+}
+namespace UnityEngine.Rendering
+{
+    public enum ShadowCastingMode { Off, On, TwoSided, ShadowsOnly }
+    public enum IndexFormat { UInt16, UInt32 }
+    public enum VertexAttribute { Position, Normal, Tangent, Color, TexCoord0 }
+    public enum VertexAttributeFormat { Float32, Float16, UNorm8, SNorm8, UNorm16, SNorm16, UInt8, SInt8, UInt16, SInt16, UInt32, SInt32 }
+    public struct VertexAttributeDescriptor { public VertexAttribute attribute; public VertexAttributeFormat format; public int dimension; public int stream; }
+    public struct SubMeshDescriptor { public int indexStart, indexCount, baseVertex; public MeshTopology topology; }
 }
 namespace UnityEngine.SceneManagement
 {

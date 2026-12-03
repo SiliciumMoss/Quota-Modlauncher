@@ -64,6 +64,12 @@ function normalize(list) {
 function parse(buf, filename, profiles) {
   const ext = path.extname(filename).toLowerCase();
   const text = () => buf.toString('utf8').replace(/^﻿/, '');
+  const isZip = buf[0] === 0x50 && buf[1] === 0x4b;
+  if (ext === '.quotapack' || (isZip && new (require('adm-zip'))(buf).getEntry('quota-pack.json'))) {
+    const pack = profiles.readPack(buf, filename.endsWith('.quotapack') ? filename : 'x.quotapack');
+    return { label: pack.name || path.basename(filename, ext), targetVersion: pack.targetVersion,
+      mods: normalize(pack.mods.map(m => ({ id: m.id, version: m.version, enabled: m.enabled !== false, type: m.library ? 'library' : '', source: m.source, hash: m.hash }))) };
+  }
   if (ext === '.r2z' || ext === '.zip') {
     const { profileName, mods } = profiles.parseR2z(buf);
     return { label: profileName, mods: normalize(mods.map(m => ({ id: m.full_name, version: m.version, enabled: m.enabled }))) };

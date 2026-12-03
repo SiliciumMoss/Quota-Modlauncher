@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.3.1
+
+### Content tab
+- **Real models for creatures, furniture and moons.** The scanner used to skip any model the game keeps locked, which is most of them, so you saw trigger boxes and radar dots instead. It now reads those models directly from the graphics card and ignores helper objects like triggers, radar dots and scan markers.
+- **Suits are shown on a crewmate** instead of as a flat texture sheet.
+- **Items show their 3D model** instead of the generic scrap icon most of them share.
+- **Moons without a model of their own get a generated planet**, the same one every time.
+- Your modpack's content helper updates itself to the new version the next time you start the game, and the content is scanned again once you're on the ship.
+- The Content tab is now off for new installs. Turn it on in Settings.
+
+### Fixes
+- The setup now appears for everyone who hasn't been through it yet, including people updating from an older version.
+- Changing the language during setup no longer closes it, and the language changes straight away everywhere, without restarting.
+- Quota starts in English. Pick another language in the setup or in Settings.
+- BepInEx no longer opens its own console window next to the game; the log is shown inside Quota. You can still turn the window back on under Logs.
+- A console you popped out into its own window can be put back: use the new button in that window, or press Console at the bottom of Quota.
+- The progress bar no longer freezes partway through installs, and shows how long the task has been running and how much has downloaded.
+- Progress for importing, backing up and publishing now shows up at all.
+- Long downloads no longer give up. A download only counts as stuck after 45 seconds without data, and it then continues where it stopped instead of starting again.
+- Compare can open `.quotapack` modpack files.
+
 ## 1.3.0
 
 ### A proper first-time setup

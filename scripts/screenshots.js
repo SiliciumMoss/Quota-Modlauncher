@@ -66,6 +66,13 @@ app.on('browser-window-created', (_e, win) => {
         await js(`window.__setup.step=${i}; ${i === 6 ? "window.__setup.r2pick.add(0);" : ''} await window.__setup.render(); ${i === 5 ? "document.querySelector('[data-r2=\"0\"]').click()" : ''}`); await wait(800); await shot(n + '-dark');
       }
       await js(`window.__setup.step=2; await window.__setup.render()`); await theme('light'); await wait(500); await shot('79-setup-look-light'); await theme('dark');
+      if (ONLY === 'new') {
+        await js(`window.__setup.step=0; await window.__setup.render()`); await wait(300);
+        await js(`document.querySelector('[data-lang="de"]').click()`); await wait(1200); await shot('91-setup-switched-to-german');
+        await js(`document.querySelector('[data-lang="en"]').click()`); await wait(1000); await shot('92-setup-back-to-english');
+        await js(`document.querySelector('#setup')?.remove(); window.__quota.go('installed')`);
+        await js(`window.__quota.progress ? 0 : 0`);
+      }
       await js(`document.querySelector('#setup')?.remove()`);
       if (process.env.QUOTA_I18N_COLLECT === '1') { const keys = await js(`return [...(window.__i18nKeys||[])]`); fs.writeFileSync(path.join(out, '..', 'i18n-keys.json'), JSON.stringify(keys, null, 1)); console.log('i18n keys', keys.length); }
     }
@@ -131,6 +138,13 @@ app.on('browser-window-created', (_e, win) => {
       await js(`location.reload()`);
       if (ONLY === 'new') { await newShots(); return app.exit(0); }
       if (ONLY === 'de') { await germanShots(); return app.exit(0); }
+      if (ONLY === 'planet') {
+        await wait(2500); await js(`document.querySelectorAll('.modal-bg').forEach(m => m.remove())`);
+        await js(`const v = await import('./viewer.js'); const box = document.createElement('div'); box.style.cssText='position:fixed;inset:0;z-index:9999;background:#14161a;display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:12px;padding:24px';
+          for (const n of ['41 Experimentation','85 Rend','7 Dine','8 Titan','20 Adamance','56 Vow','61 March','68 Artifice']) { const u = await v.thumbnail({ planet: n }, { kind: 'moon', size: 240 }); const im = document.createElement('img'); im.src = u; im.style.width='240px'; box.appendChild(im); }
+          document.body.appendChild(box);`);
+        await wait(800); await shot('planets'); return app.exit(0);
+      }
       await wait(700); await shot('00-startup-dark');
       await wait(1800);
       const theme = t => js(`window.__quota.setSetting({theme:'${t}'})`);

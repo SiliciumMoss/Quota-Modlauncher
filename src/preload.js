@@ -7,7 +7,7 @@ const call = async (ch, ...args) => {
   return r.data;
 };
 
-const CHANNELS = ['catalog-progress', 'install-progress', 'app-log', 'game-log', 'game-state', 'nxm', 'win-state', 'open-r2z', 'goto', 'os-theme', 'profile-changed', 'console-log', 'console-open', 'console-docked', 'update-progress'];
+const CHANNELS = ['catalog-progress', 'install-progress', 'app-log', 'game-log', 'game-state', 'nxm', 'win-state', 'open-r2z', 'goto', 'os-theme', 'profile-changed', 'console-log', 'console-open', 'console-docked', 'update-progress', 'task-progress'];
 
 contextBridge.exposeInMainWorld('quota', {
   call,

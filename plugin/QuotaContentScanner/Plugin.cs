@@ -17,6 +17,7 @@ using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 namespace QuotaContentScanner
@@ -24,7 +25,7 @@ namespace QuotaContentScanner
     [BepInPlugin(Guid, Name, Version)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "io.quota.contentscanner", Name = "Quota Content Scanner", Version = "1.0.0";
+        public const string Guid = "io.quota.contentscanner", Name = "Quota Content Scanner", Version = "1.1.0";
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> Enabled, ExportModels, ForceRescan;
         internal static ConfigEntry<int> MaxVertices, TextureSize;
@@ -201,6 +202,9 @@ namespace QuotaContentScanner
                     "image", icon, "model", null));
                 // models later, item references kept for that pass
             }
+            // Most scrap shares one generic icon. Drop icons that many items share, so the model is shown instead.
+            foreach (var g in items.Cast<Dictionary<string, object>>().Where(x => x["image"] is string).GroupBy(x => IconHash((string)x["image"])).Where(g => g.Key != null && g.Count() >= 3))
+                foreach (var x in g) { try { File.Delete(Path.Combine(outDir, (string)x["image"])); } catch { } x["image"] = null; }
             yield return null;
 
             // ---- cosmetics & ship unlockables
@@ -224,8 +228,21 @@ namespace QuotaContentScanner
             yield return null;
 
             // ---- models (spread over frames)
+            string playerModel = null;
             if (Plugin.ExportModels.Value)
             {
+                // The crewmate body, so the Content tab can show each suit on it.
+                try
+                {
+                    var player = R.Get(sor, "localPlayerController");
+                    if (R.Get(player, "thisPlayerModel") is SkinnedMeshRenderer body)
+                    {
+                        var glb = Glb.ExportRenderers(new Renderer[] { body }, body.transform, Plugin.MaxVertices.Value, Plugin.TextureSize.Value);
+                        if (glb != null) { File.WriteAllBytes(Path.Combine(modelDir, "player.glb"), glb); playerModel = "models/player.glb"; }
+                    }
+                }
+                catch (Exception e) { Plugin.Log.LogDebug("Player model: " + e.Message); }
+                yield return null;
                 foreach (var kv in creatures) { kv.Value["model"] = SaveModel(R.Get(kv.Key, "enemyPrefab") as GameObject, (string)kv.Value["id"]); yield return null; }
                 int i = 0;
                 foreach (var level in levels) { ((Dictionary<string, object>)moons[i])["model"] = SaveModel(R.Get(level, "planetPrefab") as GameObject, (string)((Dictionary<string, object>)moons[i])["id"]); i++; yield return null; }
@@ -250,7 +267,7 @@ namespace QuotaContentScanner
             var doc = J.O(
                 "format", "quota-content", "version", 1, "scannedAt", DateTime.UtcNow.ToString("o"),
                 "game", J.O("version", R.Int(R.Get(R.FindType("GameNetworkManager"), "Instance"), "gameVersionNum", 0), "unity", Application.version),
-                "scanner", Plugin.Version, "scrapValueMultiplier", scrapMultiplier,
+                "scanner", Plugin.Version, "scrapValueMultiplier", scrapMultiplier, "playerModel", playerModel,
                 "plugins", Chainloader.PluginInfos.Values.Select(pi => (object)J.O("guid", pi.Metadata.GUID, "name", pi.Metadata.Name, "version", pi.Metadata.Version.ToString())).ToList(),
                 "creatures", creatures.Values.Cast<object>().ToList(), "moons", moons, "items", items, "cosmetics", cosmetics,
                 "stats", J.O("models", modelsSaved, "modelsSkipped", modelsSkipped, "seconds", (DateTime.UtcNow - started).TotalSeconds));
@@ -345,6 +362,11 @@ namespace QuotaContentScanner
             if (s == null || s.texture == null) return null;
             try { var png = Img.ToPng(s.texture, s.textureRect, Plugin.TextureSize.Value); if (png == null) return null; File.WriteAllBytes(Path.Combine(imgDir, slug + ".png"), png); return "images/" + slug + ".png"; }
             catch (Exception e) { Plugin.Log.LogDebug("Icon " + slug + ": " + e.Message); return null; }
+        }
+        private string IconHash(string rel)
+        {
+            try { using (var sha = System.Security.Cryptography.SHA1.Create()) return Convert.ToBase64String(sha.ComputeHash(File.ReadAllBytes(Path.Combine(outDir, rel)))); }
+            catch { return null; }
         }
         private string SaveMaterialSwatch(Material m, string slug)
         {
@@ -451,74 +473,196 @@ namespace QuotaContentScanner
             try
             {
                 copy = UnityEngine.Object.Instantiate(prefab, holder.transform);
-                var root = copy.transform;
                 var exclude = new HashSet<Renderer>();
                 foreach (var lod in copy.GetComponentsInChildren<LODGroup>(true))
                 {
                     var lods = lod.GetLODs();
                     for (int i = 1; i < lods.Length; i++) foreach (var r in lods[i].renderers) if (r != null) exclude.Add(r);
                 }
-                var prims = new List<Prim>();
-                var materials = new List<Material>();
-                int total = 0;
-                foreach (var r in copy.GetComponentsInChildren<Renderer>(true))
-                {
-                    if (exclude.Contains(r) || !r.enabled || !ActiveUnder(r.transform, root)) continue;
-                    Mesh mesh = null; Matrix4x4 m;
-                    if (r is SkinnedMeshRenderer smr)
-                    {
-                        if (smr.sharedMesh == null || !smr.sharedMesh.isReadable) continue;
-                        mesh = new Mesh();
-                        smr.BakeMesh(mesh, true);
-                        m = root.worldToLocalMatrix * Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
-                    }
-                    else if (r is MeshRenderer)
-                    {
-                        var mf = r.GetComponent<MeshFilter>();
-                        if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable) continue;
-                        mesh = mf.sharedMesh;
-                        m = root.worldToLocalMatrix * r.transform.localToWorldMatrix;
-                    }
-                    else continue;
-                    var v = mesh.vertices; var n = mesh.normals; var uv = mesh.uv;
-                    if (v.Length == 0) continue;
-                    total += v.Length;
-                    if (total > maxVerts) return null;
-                    var mats = r.sharedMaterials;
-                    for (int s = 0; s < mesh.subMeshCount; s++)
-                    {
-                        var tris = mesh.GetTriangles(s);
-                        if (tris.Length == 0) continue;
-                        var mat = mats.Length == 0 ? null : mats[Mathf.Min(s, mats.Length - 1)];
-                        int mi = materials.IndexOf(mat); if (mi < 0) { materials.Add(mat); mi = materials.Count - 1; }
-                        var p = new Prim { material = mi };
-                        var remap = new Dictionary<int, int>();
-                        for (int t = 0; t < tris.Length; t += 3)
-                        {
-                            // Unity is left-handed, glTF right-handed: mirror X and flip winding.
-                            foreach (int src in new[] { tris[t], tris[t + 2], tris[t + 1] })
-                            {
-                                if (!remap.TryGetValue(src, out int dst))
-                                {
-                                    dst = p.pos.Count; remap[src] = dst;
-                                    var wp = m.MultiplyPoint3x4(v[src]); p.pos.Add(new Vector3(-wp.x, wp.y, wp.z));
-                                    var wn = n.Length > src ? m.MultiplyVector(n[src]).normalized : Vector3.up; p.nrm.Add(new Vector3(-wn.x, wn.y, wn.z));
-                                    var tc = uv.Length > src ? uv[src] : Vector2.zero; p.uv.Add(new Vector2(tc.x, 1f - tc.y));
-                                }
-                                p.idx.Add(dst);
-                            }
-                        }
-                        prims.Add(p);
-                    }
-                    if (r is SkinnedMeshRenderer) UnityEngine.Object.Destroy(mesh);
-                }
-                if (prims.Count == 0) return null;
-                return Write(prims, materials, texSize);
+                var list = copy.GetComponentsInChildren<Renderer>(true).Where(r => !exclude.Contains(r) && r.enabled && ActiveUnder(r.transform, copy.transform) && !IsHelper(r)).ToList();
+                return ExportRenderers(list, copy.transform, maxVerts, texSize);
             }
             finally
             {
                 if (copy != null) UnityEngine.Object.Destroy(copy);
                 UnityEngine.Object.Destroy(holder);
+            }
+        }
+
+        /// Exports the given renderers, positioned relative to root, to a binary glTF.
+        public static byte[] ExportRenderers(IEnumerable<Renderer> renderers, Transform root, int maxVerts, int texSize)
+        {
+            var prims = new List<Prim>();
+            var materials = new List<Material>();
+            int total = 0;
+            foreach (var r in renderers)
+            {
+                MeshData mesh = null; Matrix4x4 m;
+                if (r is SkinnedMeshRenderer smr)
+                {
+                    if (smr.sharedMesh == null) continue;
+                    if (smr.sharedMesh.isReadable)
+                    {
+                        var baked = new Mesh();
+                        smr.BakeMesh(baked, true);
+                        mesh = Read(baked);
+                        UnityEngine.Object.Destroy(baked);
+                        m = root.worldToLocalMatrix * Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                    }
+                    else
+                    {
+                        // Locked mesh: read its bind pose straight from the graphics card.
+                        mesh = Read(smr.sharedMesh);
+                        m = root.worldToLocalMatrix * smr.transform.localToWorldMatrix;
+                    }
+                }
+                else if (r is MeshRenderer)
+                {
+                    var mf = r.GetComponent<MeshFilter>();
+                    if (mf == null || mf.sharedMesh == null) continue;
+                    mesh = Read(mf.sharedMesh);
+                    m = root.worldToLocalMatrix * r.transform.localToWorldMatrix;
+                }
+                else continue;
+                if (mesh == null || mesh.v.Length == 0) continue;
+                total += mesh.v.Length;
+                if (total > maxVerts) return null;
+                var mats = r.sharedMaterials;
+                for (int s = 0; s < mesh.subs.Count; s++)
+                {
+                    var tris = mesh.subs[s];
+                    if (tris.Length == 0) continue;
+                    var mat = mats.Length == 0 ? null : mats[Mathf.Min(s, mats.Length - 1)];
+                    int mi = materials.IndexOf(mat); if (mi < 0) { materials.Add(mat); mi = materials.Count - 1; }
+                    var p = new Prim { material = mi };
+                    var remap = new Dictionary<int, int>();
+                    for (int t = 0; t + 2 < tris.Length; t += 3)
+                    {
+                        // Unity is left-handed, glTF right-handed: mirror X and flip winding.
+                        foreach (int src in new[] { tris[t], tris[t + 2], tris[t + 1] })
+                        {
+                            if (src < 0 || src >= mesh.v.Length) continue;
+                            if (!remap.TryGetValue(src, out int dst))
+                            {
+                                dst = p.pos.Count; remap[src] = dst;
+                                var wp = m.MultiplyPoint3x4(mesh.v[src]); p.pos.Add(new Vector3(-wp.x, wp.y, wp.z));
+                                var wn = mesh.n.Length > src ? m.MultiplyVector(mesh.n[src]).normalized : Vector3.up; p.nrm.Add(new Vector3(-wn.x, wn.y, wn.z));
+                                var tc = mesh.uv.Length > src ? mesh.uv[src] : Vector2.zero; p.uv.Add(new Vector2(tc.x, 1f - tc.y));
+                            }
+                            p.idx.Add(dst);
+                        }
+                    }
+                    if (p.idx.Count >= 3) prims.Add(p);
+                }
+            }
+            if (prims.Count == 0) return null;
+            return Write(prims, materials, texSize);
+        }
+
+        /// Trigger boxes, radar dots, scan markers and shadow-only proxies: part of the prefab, not of what you see.
+        private static bool IsHelper(Renderer r)
+        {
+            try { if (r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) return true; } catch { }
+            string layer = (LayerMask.LayerToName(r.gameObject.layer) ?? "").ToLowerInvariant();
+            if (layer == "mapradar" || layer == "scannode" || layer == "triggers") return true;
+            string go = (r.gameObject.name ?? "").ToLowerInvariant();
+            if (go.Contains("mapdot") || go.Contains("radardot") || go.Contains("scannode") || go.StartsWith("trigger")) return true;
+            foreach (var mat in r.sharedMaterials)
+            {
+                if (mat == null) continue;
+                string n = mat.name.ToLowerInvariant();
+                if (n.StartsWith("testtrigger") || n.StartsWith("mapdot") || n.Contains("radar") || n.Contains("scannode")) return true;
+            }
+            return false;
+        }
+
+        private class MeshData { public Vector3[] v; public Vector3[] n = new Vector3[0]; public Vector2[] uv = new Vector2[0]; public List<int[]> subs = new List<int[]>(); }
+
+        private static MeshData Read(Mesh mesh)
+        {
+            if (mesh.isReadable)
+            {
+                var d = new MeshData { v = mesh.vertices, n = mesh.normals, uv = mesh.uv };
+                for (int s = 0; s < mesh.subMeshCount; s++) d.subs.Add(mesh.GetSubMesh(s).topology == MeshTopology.Triangles ? mesh.GetTriangles(s) : new int[0]);
+                return d;
+            }
+            try { return ReadGpu(mesh); }
+            catch (Exception e) { Plugin.Log.LogDebug($"Couldn't read mesh {mesh.name}: {e.Message}"); return null; }
+        }
+
+        /// Reads a mesh that isn't CPU-readable by copying its vertex and index buffers back from the GPU.
+        private static MeshData ReadGpu(Mesh mesh)
+        {
+            int vc = mesh.vertexCount;
+            if (vc == 0) return null;
+            try { mesh.vertexBufferTarget |= GraphicsBuffer.Target.Raw; mesh.indexBufferTarget |= GraphicsBuffer.Target.Raw; } catch { }
+            var d = new MeshData { v = new Vector3[vc] };
+            var streams = new Dictionary<int, byte[]>();
+            bool havePos = false;
+            foreach (var a in mesh.GetVertexAttributes())
+            {
+                bool pos = a.attribute == VertexAttribute.Position, nrm = a.attribute == VertexAttribute.Normal, uv = a.attribute == VertexAttribute.TexCoord0;
+                if (!pos && !nrm && !uv) continue;
+                if (!streams.TryGetValue(a.stream, out var data))
+                {
+                    using (var gb = mesh.GetVertexBuffer(a.stream))
+                    {
+                        if (gb == null) return null;
+                        data = new byte[gb.count * gb.stride];
+                        gb.GetData(data);
+                    }
+                    streams[a.stream] = data;
+                }
+                int stride = mesh.GetVertexBufferStride(a.stream), off = mesh.GetVertexAttributeOffset(a.attribute);
+                if (nrm) d.n = new Vector3[vc];
+                if (uv) d.uv = new Vector2[vc];
+                for (int i = 0; i < vc; i++)
+                {
+                    int b = i * stride + off;
+                    if (b + 4 > data.Length) break;
+                    float x = Comp(data, b, a.format, 0), y = a.dimension > 1 ? Comp(data, b, a.format, 1) : 0, z = a.dimension > 2 ? Comp(data, b, a.format, 2) : 0;
+                    if (pos) d.v[i] = new Vector3(x, y, z); else if (nrm) d.n[i] = new Vector3(x, y, z); else d.uv[i] = new Vector2(x, y);
+                }
+                if (pos) havePos = true;
+            }
+            if (!havePos) return null;
+            byte[] ib; bool wide = mesh.indexFormat == IndexFormat.UInt32;
+            using (var gb = mesh.GetIndexBuffer())
+            {
+                if (gb == null) return null;
+                ib = new byte[gb.count * gb.stride];
+                gb.GetData(ib);
+            }
+            bool any = false;
+            for (int s = 0; s < mesh.subMeshCount; s++)
+            {
+                var sd = mesh.GetSubMesh(s);
+                if (sd.topology != MeshTopology.Triangles) { d.subs.Add(new int[0]); continue; }
+                var tris = new int[sd.indexCount];
+                for (int j = 0; j < sd.indexCount; j++)
+                {
+                    int at = sd.indexStart + j;
+                    int idx = wide ? (at * 4 + 4 <= ib.Length ? BitConverter.ToInt32(ib, at * 4) : 0) : (at * 2 + 2 <= ib.Length ? BitConverter.ToUInt16(ib, at * 2) : 0);
+                    tris[j] = idx + sd.baseVertex;
+                }
+                d.subs.Add(tris); any |= tris.Length > 0;
+            }
+            // A buffer the driver wouldn't hand back reads as all zeros: treat that as unreadable.
+            if (!any || d.v.All(p => p.x == 0 && p.y == 0 && p.z == 0)) return null;
+            return d;
+        }
+
+        private static float Comp(byte[] d, int b, VertexAttributeFormat f, int k)
+        {
+            switch (f)
+            {
+                case VertexAttributeFormat.Float32: return BitConverter.ToSingle(d, b + 4 * k);
+                case VertexAttributeFormat.Float16: return Mathf.HalfToFloat(BitConverter.ToUInt16(d, b + 2 * k));
+                case VertexAttributeFormat.UNorm8: return d[b + k] / 255f;
+                case VertexAttributeFormat.SNorm8: return Mathf.Max((sbyte)d[b + k] / 127f, -1f);
+                case VertexAttributeFormat.UNorm16: return BitConverter.ToUInt16(d, b + 2 * k) / 65535f;
+                case VertexAttributeFormat.SNorm16: return Mathf.Max(BitConverter.ToInt16(d, b + 2 * k) / 32767f, -1f);
+                default: return 0f;
             }
         }
 

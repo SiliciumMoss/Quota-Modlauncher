@@ -536,6 +536,37 @@ const log = { info() {}, warn() {}, error() {}, debug() {} };
     assert.deepStrictEqual(follow.changedConfigs(ref.configs, () => null).length, ref.configs.length);
   });
 
+  console.log('Downloads and compare');
+  await t('a download that drops halfway resumes and finishes', async () => {
+    const http = require('http'), net = require('../src/main/net');
+    const body = Buffer.alloc(300000, 7); body.write('END', body.length - 3);
+    let calls = 0;
+    const srv = http.createServer((req, res) => {
+      calls++;
+      const m = /bytes=(\d+)-/.exec(req.headers.range || '');
+      const from = m ? +m[1] : 0;
+      res.writeHead(m ? 206 : 200, { 'Content-Length': body.length - from, ...(m ? { 'Content-Range': `bytes ${from}-${body.length - 1}/${body.length}` } : {}) });
+      if (calls === 1) { res.write(body.subarray(0, 120000)); setTimeout(() => req.socket.destroy(), 50); }
+      else res.end(body.subarray(from));
+    });
+    await new Promise(r => srv.listen(0, r));
+    const dest = path.join(tmp, 'dl.bin');
+    try { await net.download(`http://127.0.0.1:${srv.address().port}/x`, dest, () => {}); }
+    finally { srv.close(); }
+    const got = fs.readFileSync(dest);
+    assert.strictEqual(got.length, body.length); assert.ok(got.equals(body)); assert.ok(calls >= 2);
+  });
+  await t('compare reads .quotapack files', () => {
+    const modlist = require('../src/main/modlist');
+    const buf = profiles.buildQuotaPack('Crew', 't');
+    const ref = modlist.parse(buf, 'C:/x/Crew.quotapack', profiles);
+    assert.ok(ref.mods.length > 0); assert.ok(ref.mods.some(m => m.id === 'BepInEx-BepInExPack'));
+  });
+  await t('new installs start in English with the Content tab off', () => {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'settings.js'), 'utf8');
+    assert.ok(/language: 'en'/.test(src)); assert.ok(/contentTab: false/.test(src));
+  });
+
   console.log('Translations');
   await t('every language covers every string with the same placeholders', async () => {
     const dir = path.join(__dirname, '..', 'scripts', 'i18n');

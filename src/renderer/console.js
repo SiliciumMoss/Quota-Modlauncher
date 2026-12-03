@@ -5,7 +5,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const SVG = {
   pause: '<path d="M8 5v14M16 5v14"/>', play: '<path d="M7 4.5v15l12-7.5z"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
   clear: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', pop: '<path d="M14 4h6v6M20 4l-8.5 8.5M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
-  x: '<path d="M6 6l12 12M18 6 6 18"/>', pin: '<path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>', dock: '<path d="M4 5h16v14H4z"/><path d="M4 14h16"/><path d="M12 6v6M9.5 9.5 12 12l2.5-2.5"/>', pin: '<path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/>',
 };
 const ico = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${SVG[n]}</svg>`;
 
@@ -21,7 +21,7 @@ export function mountConsole(root, { popout = false, onClose, onPopout } = {}) {
         <button id="gc-pause" title="Pause scrolling">${ico('pause')}</button>
         <button id="gc-copy" title="Copy log">${ico('copy')}</button>
         <button id="gc-clear" title="Clear screen">${ico('clear')}</button>
-        ${popout ? `<button id="gc-pin" title="Keep on top">${ico('pin')}</button>` : `<button id="gc-pop" title="Open in its own window">${ico('pop')}</button><button id="gc-close" title="Hide console">${ico('x')}</button>`}
+        ${popout ? `<button id="gc-pin" title="Keep on top">${ico('pin')}</button><button id="gc-dock" title="Put back into the Quota window">${ico('dock')}</button>` : `<button id="gc-pop" title="Open in its own window">${ico('pop')}</button><button id="gc-close" title="Hide console">${ico('x')}</button>`}
       </div>
     </div>
     <div class="gc-screen" id="gc-screen"><div class="gc-lines" id="gc-lines"></div><div class="gc-prompt"><span>&gt;</span><i class="gc-cursor"></i></div></div>
@@ -80,6 +80,7 @@ export function mountConsole(root, { popout = false, onClose, onPopout } = {}) {
   if ($('#gc-pop')) $('#gc-pop').onclick = () => onPopout && onPopout();
   if ($('#gc-close')) $('#gc-close').onclick = () => onClose && onClose();
   if ($('#gc-pin')) $('#gc-pin').onclick = async () => { st.pinned = await api('console:pin', !st.pinned); $('#gc-pin').classList.toggle('on', st.pinned); };
+  if ($('#gc-dock')) $('#gc-dock').onclick = () => window.quota.call('console:dock');
 
   const start = async () => { const r = await api('console:start'); st.file = r.file; $('#gc-name').textContent = `Game console: ${r.profile}`; schedule(); };
   start();

@@ -1,6 +1,6 @@
 {
   "name": "quota-mod-manager",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Lethal Company mod manager — Thunderstore & Nexus Mods, modpacks, dependency resolution, version checks.",
   "main": "src/main/main.js",
   "scripts": {

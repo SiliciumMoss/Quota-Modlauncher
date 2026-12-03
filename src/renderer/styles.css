@@ -824,3 +824,8 @@ input[type=range] { accent-color: var(--accent); width: 180px; }
 @media (prefers-reduced-motion: reduce) { #setup { animation: none; } }
 .skipped { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
 .skipped .pill span + span { color: var(--ink-3); margin-left: 4px; }
+
+/* progress bar timer */
+.pg-row { display: flex; align-items: center; gap: 8px; }
+.pg-row .pg-bar { flex: 1; }
+.pg-time { font: 12px var(--mono); color: var(--ink-3); font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }

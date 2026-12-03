@@ -370,7 +370,7 @@ h('modlist:fromProfile', name => {
 });
 h('modlist:fromFile', async () => {
   const r = await dialog.showOpenDialog(win, { title: 'Choose a modlist or modpack', properties: ['openFile'],
-    filters: [{ name: 'Modlists and modpacks', extensions: ['json', 'csv', 'txt', 'md', 'r2z', 'zip', 'yml', 'yaml'] }] });
+    filters: [{ name: 'Modlists and modpacks', extensions: ['quotapack', 'json', 'csv', 'txt', 'md', 'r2z', 'zip', 'yml', 'yaml'] }] });
   if (r.canceled) return null;
   return modlist.parse(fs.readFileSync(r.filePaths[0]), r.filePaths[0], profiles);
 });
@@ -646,9 +646,12 @@ h('console:popout', () => {
     webPreferences: { preload: path.join(__dirname, '../preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   consoleWin.loadFile(path.join(__dirname, '../renderer/console.html'));
-  consoleWin.on('closed', () => { consoleWin = null; emit('console-docked', {}); });
+  consoleWin.on('closed', () => { consoleWin = null; emit('console-docked', { show: dockAfterClose }); dockAfterClose = false; });
   return true;
 });
+// Put the pop-out console back into the main window
+let dockAfterClose = false;
+h('console:dock', () => { if (consoleWin && !consoleWin.isDestroyed()) { dockAfterClose = true; consoleWin.close(); } else emit('console-docked', { show: true }); if (win) win.focus(); return true; });
 h('console:pin', on => { if (consoleWin) consoleWin.setAlwaysOnTop(!!on); return !!on; });
 
 // configs
@@ -682,7 +685,9 @@ h('content:get', () => {
   const available = !!scannerDll() || !!DEMO;
   if (!fs.existsSync(file)) return { state: helper ? 'waiting' : 'off', helper, available, profile: p.name };
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const thumbs = fs.existsSync(path.join(dir, 'thumbs')) ? fs.readdirSync(path.join(dir, 'thumbs')).map(f => f.replace(/\.png$/, '')) : [];
+  // thumbnails rendered before the latest scan show old models: drop them
+  const tdir = path.join(dir, 'thumbs'), scannedMs = fs.statSync(file).mtimeMs;
+  const thumbs = fs.existsSync(tdir) ? fs.readdirSync(tdir).filter(f => { const old = fs.statSync(path.join(tdir, f)).mtimeMs < scannedMs; if (old) { try { fs.unlinkSync(path.join(tdir, f)); } catch { /* ignore */ } } return !old; }).map(f => f.replace(/\.png$/, '')) : [];
   const scanned = Date.parse(data.scannedAt) || 0;
   const changedMods = p.mods.filter(m => m.full_name !== SCANNER_ID && (m.installedAt || 0) > scanned + 60000).length;
   // match "source" strings to installed mods for icons and links
@@ -697,6 +702,14 @@ h('content:get', () => {
   }
   return { state: 'ready', helper, available, profile: p.name, data, thumbs, stale: helper && changedMods > 0, changedMods, sourceMap };
 });
+// Keep the helper in a modpack in step with the one bundled with this version of Quota.
+function refreshScanner(p) {
+  if (!p.mods.some(m => m.full_name === SCANNER_ID)) return;
+  const dll = scannerDll(); if (!dll) return;
+  const dest = path.join(profiles.dir(p.name), 'BepInEx', 'plugins', SCANNER_ID, 'QuotaContentScanner.dll');
+  try { if (!fs.existsSync(dest) || !fs.readFileSync(dest).equals(fs.readFileSync(dll))) { fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.copyFileSync(dll, dest); log.info(`Updated the content scanner in ${p.name}`); } }
+  catch (e) { log.warn('Couldn’t update the content scanner', e.message); }
+}
 h('content:enable', async () => {
   const p = activeProfile();
   const pdir = profiles.dir(p.name);
@@ -803,7 +816,7 @@ h('update:install', async () => {
   return true;
 });
 h('logs:bepinexSettings', () => logs.getBepInExLogging(profiles.dir(activeProfile().name)));
-h('logs:setBepinex', opts => logs.setBepInExLogging(profiles.dir(activeProfile().name), opts));
+h('logs:setBepinex', opts => { if (opts.console !== undefined) settings.set({ bepinexConsoleWindow: !!opts.console }); return logs.setBepInExLogging(profiles.dir(activeProfile().name), opts); });
 h('logs:tail', which => {
   const file = which === 'player' ? logs.playerLogPath() : path.join(profiles.dir(activeProfile().name), 'BepInEx', 'LogOutput.log');
   tailer.start(file);
@@ -863,6 +876,10 @@ async function launchGame({ vanilla = false } = {}) {
     args = ['--doorstop-enable', 'false', '--doorstop-enabled', 'false'];
   } else {
     if (!p.mods.find(m => m.full_name === 'BepInEx-BepInExPack')) throw new Error('This profile has no BepInExPack installed. Install it from Online first.');
+    // BepInExPack ships with its separate console window switched on. Quota shows the log itself,
+    // so keep that window closed unless the user asked for it under Logs.
+    try { logs.setBepInExLogging(pdir, { console: !!settings.get('bepinexConsoleWindow') }); } catch (e) { log.warn('Couldn’t update BepInEx.cfg', e.message); }
+    refreshScanner(p);
     // Make sure the doorstop proxy is in the game folder
     if (!DEMO) {
       for (const f of ['winhttp.dll', 'doorstop_config.ini', '.doorstop_version']) {

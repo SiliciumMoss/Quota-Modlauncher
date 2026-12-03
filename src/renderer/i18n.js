@@ -33,7 +33,11 @@ let exact = null;      // Map key -> translation (keys without {s})
 let wild = [];         // [{re, out, prefix}] keys containing {s}
 let collecting = null; // Set of keys seen, when collecting strings for translators
 let observer = null;
-const mine = new WeakSet(); // text nodes this module produced
+let mine = new WeakSet(); // text nodes this module produced
+// What the markup said before translation, so the language can be switched in place
+const origText = new WeakMap();   // text node -> English text
+const origMixed = new WeakMap();  // element -> its original child nodes
+const origAttr = new WeakMap();   // element -> { attribute: English value }
 
 export function resolve(code) {
   if (code && code !== 'auto') return LOADERS[code] || code === 'en' ? code : 'en';
@@ -93,7 +97,7 @@ function translateText(node) {
   if (!core || !LETTER.test(core)) return;
   note(core);
   const t = tr(core);
-  if (t && t !== core) { node.nodeValue = raw.replace(core, t); mine.add(node); }
+  if (t && t !== core) { if (!origText.has(node)) origText.set(node, raw); node.nodeValue = raw.replace(core, t); mine.add(node); }
 }
 
 function translateAttrs(el) {
@@ -102,7 +106,7 @@ function translateAttrs(el) {
     if (!v || !LETTER.test(v)) continue;
     note(v.trim());
     const t = tr(v.trim());
-    if (t && t !== v) el.setAttribute(a, t);
+    if (t && t !== v) { const o = origAttr.get(el) || {}; if (!(a in o)) { o[a] = v; origAttr.set(el, o); } el.setAttribute(a, t); }
   }
 }
 
@@ -128,6 +132,7 @@ function translateMixed(el, key) {
   if (t && exact.get(nkey) && !exact.get(key)) t = t.replace(/\{(\d+)\}/g, (m, i) => nums[+i] ?? m);
   if (!t) { const w = tr(key); if (w) t = w; }
   if (!t) return false;
+  if (!origMixed.has(el)) origMixed.set(el, [...el.childNodes]);
   const inl = [...el.childNodes].filter(c => c.nodeType === 1 && INLINE.has(c.tagName));
   const keep = [...el.childNodes].filter(c => c.nodeType === 1 && !INLINE.has(c.tagName));
   for (const c of [...el.childNodes]) if (!keep.includes(c)) c.remove();
@@ -155,7 +160,6 @@ export async function initI18n(code, { collect = false } = {}) {
   if (lang !== 'en' && LOADERS[lang]) {
     try { useDictionary((await LOADERS[lang]()).default); } catch (e) { console.warn('Translation failed to load', e); exact = null; }
   }
-  if (!exact && !collecting) return;
   walk(document.body);
   observer = new MutationObserver(list => {
     for (const m of list) {
@@ -167,8 +171,32 @@ export async function initI18n(code, { collect = false } = {}) {
   observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
 }
 
-/** Switching language reloads the window so every screen starts from the original text. */
-export function setLanguage() {
-  try { sessionStorage.setItem('quota-quick-start', '1'); } catch { /* ignore */ }
-  location.reload();
+/** Put every translated text back to the English it came from. */
+function restore(root) {
+  const els = [root, ...root.querySelectorAll('*')];
+  for (const el of els) {
+    const kids = origMixed.get(el);
+    if (kids) { origMixed.delete(el); el.replaceChildren(...kids); }
+  }
+  for (const el of [root, ...root.querySelectorAll('*')]) {
+    const o = origAttr.get(el);
+    if (o) { for (const [a, v] of Object.entries(o)) el.setAttribute(a, v); origAttr.delete(el); }
+  }
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) { const o = origText.get(n); if (o !== undefined) { n.nodeValue = o; origText.delete(n); } }
+}
+
+/** Switch language in place, without reloading, so open screens like the setup stay open. */
+export async function setLanguage(code) {
+  const lang = resolve(code);
+  let dict = null;
+  if (lang !== 'en' && LOADERS[lang]) { try { dict = (await LOADERS[lang]()).default; } catch (e) { console.warn('Translation failed to load', e); } }
+  observer && observer.disconnect();
+  restore(document.body);
+  mine = new WeakSet();
+  if (dict) useDictionary(dict); else { exact = null; wild = []; }
+  document.documentElement.lang = dict ? lang : 'en';
+  walk(document.body);
+  observer && observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  return lang;
 }

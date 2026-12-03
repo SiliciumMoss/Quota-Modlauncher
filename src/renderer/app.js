@@ -134,12 +134,16 @@ function menu(anchor, items, align = 'right') {
   $$('button', m).forEach(b => b.onclick = () => { close(); items[+b.dataset.i].run(); });
 }
 
+// The progress bar shows how long the current task has been running.
+let pgStart = 0, pgTick = null;
+const clock = ms => { const t = Math.floor(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 function progress(text, pct) {
   const p = $('#progress');
-  if (text === null) { p.classList.add('hidden'); return; }
+  if (text === null) { p.classList.add('hidden'); clearInterval(pgTick); pgTick = null; pgStart = 0; return; }
+  if (!pgStart) { pgStart = Date.now(); $('#pg-time').textContent = '0:00'; clearInterval(pgTick); pgTick = setInterval(() => { $('#pg-time').textContent = clock(Date.now() - pgStart); }, 1000); }
   p.classList.remove('hidden');
   $('#pg-text').textContent = text;
-  $('#pg-fill').style.width = Math.max(3, pct ?? 0) + '%';
+  $('#pg-fill').style.width = Math.max(3, Math.min(100, pct ?? 0)) + '%';
 }
 async function busy(label, fn) {
   progress(label, 4);
@@ -991,9 +995,19 @@ async function contentOff() {
   if (!r) return;
   await api('content:disable', r); await refreshProfile(); toast('Content scanning turned off', 'ok'); VIEWS.content();
 }
+/** What the 3D viewer shows for an entry: its model, a suit on the crewmate, or a generated planet. */
+function contentSrc(e) {
+  const base = S.contentBase, d = S.contentData.data;
+  if (e.type === 'suit') return e.image && d.playerModel ? { url: base + d.playerModel, texture: base + e.image } : null;
+  if (e.model) return base + e.model;
+  if (e.risk !== undefined || (d.moons || []).includes(e)) return { planet: e.name, risk: e.risk };
+  return null;
+}
+/** A ready picture for the grid: a rendered thumbnail, or the entry's own image when there's nothing to render. */
 function contentThumbUrl(e) {
-  if (e.image) return S.contentBase + e.image;
   if (S.contentData.thumbs.includes(e.id)) return S.contentBase + 'thumbs/' + e.id + '.png';
+  if (contentSrc(e)) return null;
+  if (e.image) return S.contentBase + e.image;
   return null;
 }
 function sourceChip(src) {
@@ -1017,7 +1031,7 @@ function drawContentGrid() {
   const kind = CKINDS.find(x => x[0] === st.tab)[2];
   body.innerHTML = `<div class="ct-grid ${st.tab}">${list.map(e => { const t = contentThumbUrl(e); return `
     <button class="ct-card" data-cid="${esc(e.id)}">
-      <div class="ct-pic ${kind}" data-model="${e.model && !t ? esc(e.model) : ''}">${t ? `<img src="${esc(t)}" alt="" loading="lazy">` : e.model ? '<div class="ct-spin"></div>' : `<div class="ct-none">${ic(kind === 'moon' ? 'compass' : kind === 'creature' ? 'bug' : 'box')}</div>`}</div>
+      <div class="ct-pic ${kind}" data-render="${!t && contentSrc(e) ? '1' : ''}">${t ? `<img src="${esc(t)}" alt="" loading="lazy">` : contentSrc(e) ? '<div class="ct-spin"></div>' : `<div class="ct-none">${ic(kind === 'moon' ? 'compass' : kind === 'creature' ? 'bug' : 'box')}</div>`}</div>
       <div class="ct-name">${esc(e.name)}</div>
       <div class="ct-facts">${contentFacts(st.tab, e).filter(Boolean).map(f => `<span>${esc(f)}</span>`).join('')}</div>
       <div class="ct-src">${sourceChip(e.source)}</div>
@@ -1028,16 +1042,17 @@ function drawContentGrid() {
     for (const en of entries) {
       if (!en.isIntersecting) continue;
       io.unobserve(en.target);
-      const pic = en.target, model = pic.dataset.model, id = pic.closest('.ct-card').dataset.cid;
+      const pic = en.target, id = pic.closest('.ct-card').dataset.cid;
+      const entry = list.find(x => x.id === id);
       const viewer = await import('./viewer.js');
-      const url = await viewer.thumbnail(S.contentBase + model, { accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), kind });
-      if (!url) { pic.innerHTML = `<div class="ct-none">${ic('box')}</div>`; continue; }
+      const url = await viewer.thumbnail(contentSrc(entry), { accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), kind });
+      if (!url) { pic.innerHTML = entry.image ? `<img src="${esc(S.contentBase + entry.image)}" alt="">` : `<div class="ct-none">${ic('box')}</div>`; continue; }
       pic.innerHTML = `<img src="${url}" alt="">`;
       S.contentData.thumbs.push(id);
       api('content:saveThumb', id, url).catch(() => {});
     }
   }, { root: body, rootMargin: '200px' });
-  $$('.ct-pic[data-model]:not([data-model=""])', body).forEach(p => io.observe(p));
+  $$('.ct-pic[data-render="1"]', body).forEach(p => io.observe(p));
 }
 
 let activeViewer = null;
@@ -1069,11 +1084,11 @@ async function contentDetail(kind, id) {
   } else {
     stats = [['Type', e.type === 'suit' ? 'Suit' : e.type === 'furniture' ? 'Ship furniture' : 'Ship upgrade'], ['Price', e.price != null ? `${e.price} credits` : 'Not sold'], ['In stock', e.alwaysInStock ? 'Always' : 'Rotates'], ['Placeable', e.placeable ? 'Yes' : 'No']];
   }
-  const pic = contentThumbUrl(e);
+  const src = contentSrc(e), pic = src ? null : e.image ? S.contentBase + e.image : null;
   $('#main').innerHTML = `<div class="ct-detail">
     <div class="ct-stage ${k}"><button class="btn quiet ct-back" id="ct-back">${ic('chev', 'back')}Back to ${CKINDS.find(x => x[0] === kind)[1].toLowerCase()}</button>
-      <div class="ct-view" id="ct-view">${e.model ? '<div class="ct-spin"></div>' : pic ? `<img src="${esc(pic)}" alt="" class="${e.type === 'suit' ? 'swatch' : ''}">` : `<div class="ct-none big">${ic('box')}</div>`}</div>
-      ${e.model ? '<div class="ct-hint">Drag to turn, scroll to zoom</div>' : ''}</div>
+      <div class="ct-view" id="ct-view">${src ? '<div class="ct-spin"></div>' : pic ? `<img src="${esc(pic)}" alt="" class="${e.type === 'suit' ? 'swatch' : ''}">` : `<div class="ct-none big">${ic('box')}</div>`}</div>
+      ${src ? '<div class="ct-hint">Drag to turn, scroll to zoom</div>' : ''}</div>
     <div class="ct-info">
       <div class="ct-kind">${{ creatures: 'Creature', moons: 'Moon', items: e.scrap ? 'Scrap item' : 'Item', cosmetics: 'Cosmetic' }[kind]}</div>
       <h1>${esc(e.name)}</h1>
@@ -1083,10 +1098,10 @@ async function contentDetail(kind, id) {
     </div></div>`;
   $('#ct-back').onclick = () => { if (activeViewer) activeViewer.dispose(); activeViewer = null; S.content.detail = null; VIEWS.content(); };
   $$('[data-go]').forEach(b => b.onclick = () => { const [kk, iid] = b.dataset.go.split('|'); if (activeViewer) activeViewer.dispose(); activeViewer = null; S.content.detail = { kind: kk, id: iid }; S.content.tab = kk; contentDetail(kk, iid); });
-  if (e.model) {
+  if (src) {
     if (activeViewer) activeViewer.dispose();
     const viewer = await import('./viewer.js');
-    activeViewer = await viewer.mountViewer($('#ct-view'), S.contentBase + e.model, { accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), kind: k });
+    activeViewer = await viewer.mountViewer($('#ct-view'), src, { accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), kind: k });
   }
 }
 
@@ -1512,7 +1527,7 @@ VIEWS.settings = async () => {
   const themeBtn = (v, label, a, b) => `<button data-tp="${v}" class="${(s.theme || 'system') === v ? 'on' : ''}"><div class="sw"><i style="background:${a}"></i><i style="background:${b}"></i><i style="background:var(--accent);flex:.35"></i></div>${label}</button>`;
   $('#main').innerHTML = header('Settings', '') + `<div class="body"><div class="settings">
     <section class="s-sec"><h2>Appearance</h2>
-      ${row('Language', 'Mod names and descriptions stay as their authors wrote them.', `<select id="lang-sel" data-notr>${LANGS.map(([c, n, en]) => `<option value="${c}" ${(s.language || 'auto') === c ? 'selected' : ''}>${esc(n)}${en ? ` (${esc(en)})` : ''}</option>`).join('')}</select>`)}
+      ${row('Language', 'Mod names and descriptions stay as their authors wrote them.', `<select id="lang-sel" data-notr>${LANGS.map(([c, n, en]) => `<option value="${c}" ${(s.language || 'en') === c ? 'selected' : ''}>${esc(n)}${en ? ` (${esc(en)})` : ''}</option>`).join('')}</select>`)}
       ${row('Theme', 'System switches between Steel and Concrete with your Windows setting.', `<div class="theme-pick">${THEMES.map(t => themeBtn(...t)).join('')}</div>`)}
       ${row('Highlight color', 'Used for buttons, selection and the Play button.', `<div class="accent-pick">${ACCENTS.map(([c, n]) => `<button data-ac="${c}" title="${n}" style="background:${c}" class="${(s.accent || '#f2c12e').toLowerCase() === c ? 'on' : ''}"></button>`).join('')}<input type="color" id="ac-custom" value="${esc(s.accent || '#f2c12e')}" title="Pick any color"></div>`)}
       ${row('Mod list density', '', `<div class="seg"><button data-dens="comfortable" class="${s.density !== 'compact' ? 'on' : ''}">Comfortable</button><button data-dens="compact" class="${s.density === 'compact' ? 'on' : ''}">Compact</button></div>`)}
@@ -1596,7 +1611,7 @@ VIEWS.settings = async () => {
   $$('[data-set="sounds"]').forEach(c => c.addEventListener('change', () => { if (vol) vol.disabled = !c.checked; }));
   if ($('#tour-again')) $('#tour-again').onclick = () => { go('installed'); setTimeout(() => startTour(0), 200); };
   $('#setup-again').onclick = () => setupWizard();
-  $('#lang-sel').onchange = async e => { await save({ language: e.target.value }); applyLanguage(); };
+  $('#lang-sel').onchange = async e => { await save({ language: e.target.value }); await applyLanguage(); VIEWS.settings(); };
   $('#bk-make').onclick = backupDialog;
   $('#bk-restore').onclick = () => restoreDialog();
   $('#rp-open').onclick = reportDialog;
@@ -1692,7 +1707,7 @@ let gconsole = null;
 function showConsole(show = true) {
   const dock = $('#console-dock');
   if (show && !gconsole) {
-    gconsole = mountConsole($('#console-root'), { onClose: () => showConsole(false), onPopout: async () => { await api('console:popout'); showConsole(false); } });
+    gconsole = mountConsole($('#console-root'), { onClose: () => showConsole(false), onPopout: async () => { await api('console:popout'); S.consolePopped = true; showConsole(false); } });
     $('#console-root').addEventListener('gc-stats', e => { $('#console-badge').textContent = e.detail.errors || ''; });
   }
   dock.classList.toggle('hidden', !show);
@@ -1708,15 +1723,16 @@ function initConsoleResize() {
     document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
   };
 }
-window.quota.on('console-open', o => { if (o.show) { showConsole(true); gconsole && gconsole.start(); } });
+window.quota.on('console-open', o => { if (!o.show) return; if (S.consolePopped) { api('console:popout'); return; } showConsole(true); gconsole && gconsole.start(); });
 
 // ================= events =================
 window.quota.on('install-progress', p => {
   if (p.stage === 'done') { progress(null); return; }
   if (p.stage === 'error') { toast(`${short(p.mod)}: ${p.error}`, 'err'); return; }
   const base = p.total ? ((p.index - 1) / p.total) * 100 : 0;
-  const within = p.received && p.total ? Math.min(1, p.received / p.total) : 0;
-  progress(`Installing ${short(p.mod)}${p.version ? ' ' + p.version : ''} (${p.index} of ${p.total})`, base + (within * 100) / (p.total || 1));
+  const within = p.received && p.bytes ? Math.min(1, p.received / p.bytes) : 0;
+  if (p.version) S.dlVersion = p.version;
+  progress(`Installing ${short(p.mod)}${S.dlVersion && p.received == null ? ' ' + S.dlVersion : ''} (${p.index} of ${p.total})${p.received ? ` · ${bytes(p.received)}${p.bytes ? ` of ${bytes(p.bytes)}` : ''}` : ''}`, base + (within * 100) / (p.total || 1));
 });
 window.quota.on('catalog-progress', p => progress(p.stage, p.pct ?? 30));
 window.quota.on('game-log', chunk => {
@@ -1916,7 +1932,7 @@ async function restoreDialog(file) {
     buttons: [{ label: 'Cancel', value: null, quiet: true }, { label: 'Restore', primary: true, value: bg => ({ packs: $$('[data-rb]', bg).filter(c => c.checked).map(c => c.dataset.rb), settings: $('#rb-set', bg).checked, custom: $('#rb-cu', bg).checked, presets: $('#rb-pr', bg).checked }) }] });
   if (!r) return;
   const out = await busy('Restoring…', () => api('backup:restore', prev.file, r));
-  if (out.settings) { S.settings = await api('settings:get'); applyTheme(); }
+  if (out.settings) { S.settings = await api('settings:get'); applyTheme(); await applyLanguage(); }
   toast(`Restored ${plural(out.packs.length, 'modpack')}${out.pendingCustom.length ? `. ${plural(out.pendingCustom.length, 'custom mod')} still needed` : ''}`, 'ok');
   await refreshProfile(); refreshCompatBadge(); refreshCustomBadge();
   go(S.view);
@@ -1940,7 +1956,7 @@ async function setupWizard({ first = false } = {}) {
     async hello() {
       return `<h1>Welcome to Quota</h1><p class="su-lead">Let’s get you set up. It takes about a minute, and you can skip any step.</p>
         <div class="su-label">Language</div>
-        <div class="lang-pick">${LANGS.map(([c, n, en]) => `<button data-lang="${c}" class="${(s().language || 'auto') === c ? 'on' : ''}"><b data-notr>${esc(n)}</b>${en ? `<small data-notr>${esc(en)}</small>` : ''}</button>`).join('')}</div>`;
+        <div class="lang-pick">${LANGS.map(([c, n, en]) => `<button data-lang="${c}" class="${(s().language || 'en') === c ? 'on' : ''}"><b data-notr>${esc(n)}</b>${en ? `<small data-notr>${esc(en)}</small>` : ''}</button>`).join('')}</div>`;
     },
     async game() {
       await refreshDetect();
@@ -2032,7 +2048,7 @@ async function setupWizard({ first = false } = {}) {
     if ($('#su-skipall', el)) $('#su-skipall', el).onclick = () => finish(true);
     $$('[data-sujump]', el).forEach(li => li.onclick = () => { const i = +li.dataset.sujump; if (i < W.step) { W.step = i; render(); } });
     // step wiring
-    $$('[data-lang]', el).forEach(b => b.onclick = async () => { await setSetting({ language: b.dataset.lang }); try { sessionStorage.setItem('quota-setup-open', first ? 'first' : '1'); } catch { /* ignore */ } applyLanguage(); });
+    $$('[data-lang]', el).forEach(b => b.onclick = async () => { await setSetting({ language: b.dataset.lang }); await applyLanguage(); render(); });
     if ($('#su-gpick', el)) $('#su-gpick', el).onclick = async () => { const f = await api('app:pickFolder', 'Choose the Lethal Company folder'); if (f) { await setSetting({ gamePath: f }); render(); } };
     if ($('#su-proton', el)) $('#su-proton', el).onclick = async () => { await fixProtonOptions(); render(); };
     $$('[data-tp]', el).forEach(b => b.onclick = async () => { await setSetting({ theme: b.dataset.tp }); $$('[data-tp]', el).forEach(x => x.classList.toggle('on', x === b)); });
@@ -2121,7 +2137,9 @@ async function boot() {
   $$('#nav a').forEach(a => a.onclick = () => go(a.dataset.view));
   $('#btn-launch').onclick = () => !S.gameRunning && launch(false);
   $('#btn-vanilla').onclick = () => launch(true);
-  $('#btn-console').onclick = () => showConsole($('#console-dock').classList.contains('hidden'));
+  // While the console is in its own window, this button brings it back into Quota
+  $('#btn-console').onclick = () => S.consolePopped ? api('console:dock') : showConsole($('#console-dock').classList.contains('hidden'));
+  window.quota.on('console-docked', p => { S.consolePopped = false; if (p && p.show) showConsole(true); });
   $('#theme-toggle').onclick = () => setSetting({ theme: LIGHT_THEMES.has(document.documentElement.dataset.theme) ? 'dark' : 'light' }).then(() => S.view === 'settings' && VIEWS.settings());
   $('#profile-switch').onclick = async () => {
     const list = await api('profiles:list');
@@ -2145,7 +2163,7 @@ async function boot() {
   if (S.settings.startupAnimation !== false && !quickStart) setTimeout(() => sfx.play('startup'), 150);
   if (S.info.demo) $('#demo-badge').classList.remove('hidden');
   applyTheme();
-  await initI18n(S.settings.language || 'auto', { collect: S.info.i18nCollect });
+  await initI18n(S.settings.language || 'en', { collect: S.info.i18nCollect });
   initConsoleResize();
   splash.step('Reading your modpacks', 40);
   await refreshProfile();
@@ -2187,6 +2205,7 @@ async function boot() {
   };
   const reopen = (() => { try { const v = sessionStorage.getItem('quota-setup-open'); sessionStorage.removeItem('quota-setup-open'); return v; } catch { return null; } })();
   if (reopen && !S.settings.firstRun) setTimeout(() => setupWizard({ first: reopen === 'first' }), 300);
+  if (!S.settings.setupDone && !S.settings.firstRun && !reopen && !new URLSearchParams(location.search).get('notour')) setTimeout(() => setupWizard({ first: true }), 300);
   if (S.settings.firstRun) {
     if (!new URLSearchParams(location.search).get('notour')) setTimeout(() => setupWizard({ first: true }), 300);
     else { api('settings:set', { firstRun: false }); afterTour = firstRunPrompt; firstRunPrompt(); }
@@ -2194,5 +2213,5 @@ async function boot() {
 }
 boot();
 
-async function applyLanguage() { await setLanguage(S.settings.language || 'auto'); }
-window.__quota = { setupWizard, reportDialog, publishDialog, followDialog, followReview, backupDialog, restoreDialog, noteDialog, setPin, applyLanguage, contentDetail, applyTheme, startTour, sfx, whatsNewDialog, cleanupDialog, presetsDialog, savePresetDialog, restoreSnapshot, snapshotDiff, updateDialog, addCustomDialog, exportForEdit, importPreview, shareDialog, showConsole, exportModlistDialog, go, S, installFlow, openDetail, refreshProfile, modal, menu, setSetting };
+async function applyLanguage() { await setLanguage(S.settings.language || 'en'); if (S.view && !$('#setup')) go(S.view); }
+window.__quota = { progress, setupWizard, reportDialog, publishDialog, followDialog, followReview, backupDialog, restoreDialog, noteDialog, setPin, applyLanguage, contentDetail, applyTheme, startTour, sfx, whatsNewDialog, cleanupDialog, presetsDialog, savePresetDialog, restoreSnapshot, snapshotDiff, updateDialog, addCustomDialog, exportForEdit, importPreview, shareDialog, showConsole, exportModlistDialog, go, S, installFlow, openDetail, refreshProfile, modal, menu, setSetting };
