@@ -432,8 +432,17 @@ async function drawOnline() {
 /** Resolve → show plan → install. */
 async function installFlow(requests, { silent = false } = {}) {
   if (!S.catalog) await loadCatalog();
-  const { plan, missing } = await api('mods:plan', requests);
+  const { plan, missing, lookalikes = [] } = await api('mods:plan', requests);
   if (!plan.length) { toast('Already installed and up to date.', 'ok'); return; }
+  if (lookalikes.length) {
+    const l = lookalikes[0];
+    const pick = await modal({ title: `You already have ${short(l.installed[0])}`, body:
+      `<p><b>${esc(short(l.mod))}</b> looks like the same mod as <b>${esc(l.installed.map(short).join(', '))}</b>, which is already in ${esc(S.profile.name)}. BepInEx loads only one copy, so having both usually means one does nothing, or they fight.</p>
+       <p class="faint">Replacing turns the old one off. You can switch it back on under Installed.</p>`,
+      buttons: [{ label: 'Cancel', value: false, quiet: true }, { label: 'Install both', value: 'both' }, { label: 'Replace it', primary: true, value: 'replace' }] });
+    if (!pick) return;
+    if (pick === 'replace') for (const x of lookalikes) for (const old of x.installed) await api('mods:toggle', old, false);
+  }
   if (!silent && (plan.length > 1 || missing.length)) {
     const total = plan.reduce((a, p) => a + (p.size || 0), 0);
     const main = plan.filter(p => !p.isDependency), deps = plan.filter(p => p.isDependency);
@@ -812,7 +821,7 @@ VIEWS.compare = async () => {
   const versionNote = ref.targetVersion && S.profile.targetVersion && ref.targetVersion !== S.profile.targetVersion
     ? `<p class="cmp-note">${ic('warn')}${esc(d.label)} was made for game ${esc(ref.targetVersion)}, this modpack for ${esc(S.profile.targetVersion)}.</p>` : '';
   const row = (c, i) => `<label class="cmp-row ${c.kind}">
-      <input type="checkbox" data-ci="${i}" ${c.kind === 'remove' && c.library ? '' : 'checked'}>
+      <input type="checkbox" data-ci="${i}" ${c.kind === 'remove' && c.stillNeeded ? '' : 'checked'}>
       <span class="cmp-sign">${ic(KIND[c.kind].icon)}</span>
       ${img(c.icon)}
       <span class="r-main"><span class="r-name"><strong>${esc(short(c.id))}</strong><em>${esc(owner(c.id))}</em>${c.library ? '<span class="pill">Library</span>' : sideChip(c.side)}${c.custom ? `<span class="pill custom">Custom</span>${c.kind !== 'remove' && !c.inLibrary ? '<span class="pill warn">Not on this computer</span>' : ''}${c.mismatch ? '<span class="pill warn">Different build</span>' : ''}` : c.kind === 'add' && !c.known ? '<span class="pill warn">Not on Thunderstore</span>' : ''}</span></span>
@@ -834,7 +843,7 @@ VIEWS.compare = async () => {
     ${versionNote}
     ${d.blocking ? `<div class="callout warn">${ic('warn')}<div><b>${d.blocking === 1 ? 'One difference is' : d.blocking + ' differences are'} in mods everyone needs</b><span>Until these match, you probably can’t play together. Differences in host-only and client-side mods are fine.</span></div></div>` : d.changes.length ? `<div class="callout">${ic('check')}<div><b>Nothing here should stop you playing together</b><span>None of the differences are in mods marked as needed by everyone. Mods that aren’t labelled can still matter.</span></div></div>` : ''}
     ${groups}`;
-  $('#main').insertAdjacentHTML('beforeend', `<div class="cmp-apply"><div><b id="cm-n"></b><span class="faint" id="cm-sub">Libraries are only removed if you tick them.</span></div>
+  $('#main').insertAdjacentHTML('beforeend', `<div class="cmp-apply"><div><b id="cm-n"></b><span class="faint" id="cm-sub">Libraries that another mod still needs are left unticked.</span></div>
       <button class="btn quiet" id="cm-none">Untick all</button><button class="btn" id="cm-copy">${ic('copy')}Copy differences</button><button class="btn primary" id="cm-apply">Make ${esc(S.profile.name)} match</button></div>`);
   const ticked = () => $$('[data-ci]', body).filter(c => c.checked).map(c => d.changes[+c.dataset.ci]);
   const upd = () => { const n = ticked().length; $('#cm-n').textContent = n ? `${plural(n, 'change')} selected` : 'Nothing selected'; $('#cm-apply').disabled = !n; };
@@ -1327,9 +1336,9 @@ VIEWS.compat = async () => {
   $('#cp-body').innerHTML = `
     <div class="verdict ${kind}"><div class="sig">${ic(kind === 'ok' ? 'check' : kind === 'bad' ? 'error' : 'warn')}</div><div><h2>${headline}</h2><p>${sub}</p></div>
       ${fixable.length ? `<button class="btn primary" id="cp-fixall">Fix ${fixable.length === 1 ? 'it' : 'all ' + fixable.length}</button>` : ''}</div>
-    ${res.issues.length ? `<div class="issues">${res.issues.map((i, n) => `<div class="issue ${i.severity}">${ic(i.severity === 'error' ? 'error' : i.severity === 'warn' ? 'warn' : 'info')}<div>${i.mod ? `<div class="who">${esc(short(i.mod))}</div>` : ''}<div class="msg">${esc(i.message)}</div></div><div>${i.fix ? `<button class="btn sm" data-fix="${n}">${i.fix.enable ? 'Enable' : i.fix.custom ? 'Add file' : 'Install'}</button>` : ''}</div></div>`).join('')}</div>` : ''}
+    ${res.issues.length ? `<div class="issues">${res.issues.map((i, n) => `<div class="issue ${i.severity}">${ic(i.severity === 'error' ? 'error' : i.severity === 'warn' ? 'warn' : 'info')}<div>${i.mod ? `<div class="who">${esc(short(i.mod))}</div>` : ''}<div class="msg">${esc(i.message)}</div></div><div>${i.fix ? `<button class="btn sm" data-fix="${n}">${i.fix.keep ? `Keep ${esc(short(i.fix.keep))}` : i.fix.enable ? 'Enable' : i.fix.custom ? 'Add file' : 'Install'}</button>` : ''}</div></div>`).join('')}</div>` : ''}
     <p class="checks">Quota looks for missing, disabled or outdated dependencies, a missing BepInEx, deprecated mods, mods built for a different game version, two mods shipping the same DLL, incompatibilities that mods mention in their descriptions, conflict rules from Settings, and plugin load errors from your last game session.</p>`;
-  const applyFix = i => i.fix.custom ? addCustomDialog('file') : i.fix.enable ? api('mods:toggle', i.fix.enable, true) : installFlow([{ full_name: i.fix.install }], { silent: true });
+  const applyFix = async i => i.fix.keep ? (await i.fix.disable.reduce((pr, d) => pr.then(() => api('mods:toggle', d, false)), Promise.resolve()), toast(`Kept ${short(i.fix.keep)}, turned off ${i.fix.disable.map(short).join(', ')}`, 'ok')) : i.fix.custom ? addCustomDialog('file') : i.fix.enable ? api('mods:toggle', i.fix.enable, true) : installFlow([{ full_name: i.fix.install }], { silent: true });
   $$('[data-fix]').forEach(b => b.onclick = async () => { await applyFix(res.issues[+b.dataset.fix]); await refreshProfile(); VIEWS.compat(); });
   fixable.splice(0, fixable.length, ...fixable.filter(i => !i.fix.custom));
   if ($('#cp-fixall')) $('#cp-fixall').onclick = async () => { for (const i of fixable) await applyFix(i); await refreshProfile(); VIEWS.compat(); };

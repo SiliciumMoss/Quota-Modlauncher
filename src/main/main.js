@@ -14,6 +14,7 @@ const compat = require('./compat');
 const logs = require('./logs');
 const gv = require('./gameversions');
 const net = require('./net');
+const dupes = require('./dupes');
 const modlist = require('./modlist');
 const { CustomLibrary } = require('./custom');
 const crash = require('./crash');
@@ -68,7 +69,28 @@ function startConsole() {
 const { nativeTheme } = require('electron');
 const themeIsDark = () => { const t = settings.get('theme') || 'system'; return t === 'system' ? nativeTheme.shouldUseDarkColors : t === 'dark'; };
 
-const versions = () => settings.get('gameVersions') || gv.DEFAULT_VERSIONS;
+const versions = () => gv.merge(gv.DEFAULT_VERSIONS, settings.get('remoteVersions'), settings.get('gameVersions'));
+const VERSIONS_URL = 'https://raw.githubusercontent.com/SiliciumMoss/Quota-Modlauncher/main/gameversions.json';
+// New game updates shouldn't need a new Quota release: pick up the list from the repo.
+async function refreshVersions() {
+  if (DEMO) return;
+  try {
+    const list = JSON.parse((await net.getBuffer(VERSIONS_URL)).toString('utf8'));
+    if (Array.isArray(list) && gv.merge(list).length) settings.set({ remoteVersions: gv.merge(list) });
+  } catch { /* offline: the built-in list still works */ }
+  followNewestVersion();
+}
+// Profiles made for "the newest version" move along when a newer one becomes known,
+// so a version lock never quietly pins them to mods from before the update.
+function followNewestVersion() {
+  const newest = gv.latest(versions()).id;
+  const known = settings.get('knownLatestVersion') || 'v73';
+  if (known === newest) return;
+  if (gv.sorted(versions()).findIndex(v => v.id === known) < gv.sorted(versions()).findIndex(v => v.id === newest)) {
+    for (const it of profiles.list()) { const p = profiles.read(it.name); if (p && p.targetVersion === known) { p.targetVersion = newest; profiles.write(p); } }
+  }
+  settings.set({ knownLatestVersion: newest });
+}
 
 function activeProfile() {
   let name = settings.get('activeProfile');
@@ -134,7 +156,9 @@ app.whenReady().then(() => {
     } catch (e) { log.warn('nxm registration failed', e.message); }
   }
   log.info(`Quota ${app.getVersion()} starting${DEMO ? ' (DEMO MODE)' : ''}`);
+  followNewestVersion();
   createWindow();
+  refreshVersions();
   nativeTheme.on('updated', () => emit('os-theme', { dark: nativeTheme.shouldUseDarkColors }));
   if (shortcutLaunch) quickLaunch(shortcutLaunch, true);
 });
@@ -231,7 +255,8 @@ h('profiles:update', (name, patch) => profiles.update(name, patch));
 
 h('mods:plan', (requests) => {
   const p = activeProfile();
-  return catalog.resolve(requests, { lockWindow: lockFor(p), installed: profiles.installedMap(p) });
+  const res = catalog.resolve(requests, { lockWindow: lockFor(p), installed: profiles.installedMap(p) });
+  return { ...res, lookalikes: dupes.lookalikes(res.plan.filter(x => !x.isDependency).map(x => x.full_name), p.mods) };
 });
 h('mods:install', async requests => {
   snap(`Before installing ${requests.map(r => r.full_name.split('-').slice(1).join('-')).join(', ')}`);

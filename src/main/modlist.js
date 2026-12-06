@@ -146,7 +146,21 @@ function diff(profile, reference, catalog, custom) {
     if (r.version && r.version !== h.version) changes.push({ kind: 'version', id, from: h.version, to: r.version, custom: h.source === 'custom' || undefined, direction: cmpVer(r.version, h.version) > 0 ? 'up' : 'down', library: !!h.isDependency, ...meta(id) });
     if (r.enabled !== (h.enabled !== false)) changes.push({ kind: 'state', id, from: h.enabled !== false, to: r.enabled, library: !!h.isDependency, ...meta(id) });
   }
-  for (const [id, h] of here) if (!there.has(id)) changes.push({ kind: 'remove', id, from: h.version, library: !!h.isDependency, custom: h.source === 'custom' || undefined, ...meta(id) });
+  // A library is only worth keeping if something that stays still needs it. Mods installed
+  // from a Thunderstore modpack are all "libraries" of the pack, so without this check
+  // "Make it match" would leave nearly everything in place.
+  const depsOf = id => {
+    const h = here.get(id); if (h && h.deps && h.deps.length) return h.deps;
+    const pkg = catalog.get(id); if (!pkg) return [];
+    const r = there.get(id); const v = (r && pkg.versions.find(x => x.v === r.version)) || pkg.versions[0];
+    return (v && v.deps) || [];
+  };
+  const needed = new Set(); const queue = [...there.keys()];
+  while (queue.length) {
+    const id = queue.pop();
+    for (const d of depsOf(id)) { const dn = String(d).split('-').slice(0, -1).join('-'); if (dn && !needed.has(dn)) { needed.add(dn); queue.push(dn); } }
+  }
+  for (const [id, h] of here) if (!there.has(id)) changes.push({ kind: 'remove', id, from: h.version, library: !!h.isDependency, stillNeeded: needed.has(id) || undefined, custom: h.source === 'custom' || undefined, ...meta(id) });
   const order = { add: 0, remove: 1, version: 2, state: 3 };
   changes.sort((a, b) => order[a.kind] - order[b.kind] || a.library - b.library || a.id.localeCompare(b.id));
   const same = [...there.keys()].filter(id => here.has(id) && !changes.some(c => c.id === id)).length;

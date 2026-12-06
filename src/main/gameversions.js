@@ -18,7 +18,17 @@ const DEFAULT_VERSIONS = [
   { id: 'v69', name: 'The Jolly Patch', date: '2024-12-21', branch: 'v69' },
   { id: 'v72', name: 'The Incubating Update (v70–v72)', date: '2025-04-12', branch: 'v72' },
   { id: 'v73', name: 'Handy Patch', date: '2025-10-04', branch: '' },
+  { id: 'v81', name: 'The Blooming Update (v80–v81)', date: '2026-04-05', branch: '' },
 ];
+
+/** Built-in list, plus a newer list fetched from the repo, plus the user's own edits (by id, theirs win). */
+function merge(...lists) {
+  const out = new Map();
+  for (const list of lists) for (const v of (Array.isArray(list) ? list : [])) {
+    if (v && typeof v.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) out.set(v.id, { id: v.id, name: String(v.name || v.id), date: v.date, branch: String(v.branch || '') });
+  }
+  return sorted([...out.values()]);
+}
 
 function sorted(list) {
   return [...list].sort((a, b) => a.date.localeCompare(b.date));
@@ -48,4 +58,4 @@ function latest(list) {
   return s[s.length - 1];
 }
 
-module.exports = { DEFAULT_VERSIONS, versionWindow, guessFromTimestamp, latest, sorted };
+module.exports = { DEFAULT_VERSIONS, merge, versionWindow, guessFromTimestamp, latest, sorted };

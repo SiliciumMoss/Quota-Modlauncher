@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const { splitDep, cmpVer } = require('./thunderstore');
+const dupes = require('./dupes');
 
 function norm(s) { return String(s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
 
@@ -59,7 +60,16 @@ function check({ profile, profileDir, catalog, versions, versionWindow, communit
       owners.get(base).add(m.full_name);
     }
   }
+  // Same mod installed twice (fork next to the original, same plugin DLL): say which one to keep
+  const sn = n => n.split('-').slice(1).join('-');
+  const dupGroups = dupes.find(mods, catalog).filter(g => g.enabled.length > 1);
+  for (const g of dupGroups) {
+    const off = g.others.filter(o => g.enabled.includes(o));
+    add('warn', 'duplicate', g.keep, `${[g.keep, ...g.others].map(sn).join(' and ')} look like the same mod (${g.reason}). BepInEx loads only one. Keep ${sn(g.keep)} (${g.keepReason}) and turn off ${off.map(sn).join(', ')}.`, { mods: [g.keep, ...g.others], fix: { keep: g.keep, disable: off } });
+  }
+  const inDup = new Set(dupGroups.flatMap(g => [g.keep, ...g.others]));
   for (const [file, set] of owners) {
+    if (set.size > 1 && [...set].every(n => inDup.has(n))) continue;
     if (set.size > 1) add('warn', 'file-conflict', [...set][0], `${file} is shipped by ${[...set].join(', ')} — BepInEx loads only one copy.`, { mods: [...set] });
   }
 

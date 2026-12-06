@@ -737,7 +737,7 @@
 736	Not on Thunderstore
 737	{0} change selected
 738	{0} changes selected
-739	Libraries are only removed if you tick them.
+739	Libraries that another mod still needs are left unticked.
 740	Untick all
 741	Tick all
 742	Copy differences
@@ -987,3 +987,8 @@
 986	Company
 987	Dim
 988	Mint
+989	Install both
+990	Replace it
+991	You already have {s}
+992	Keep {s}
+993	Replacing turns the old one off. You can switch it back on under Installed.

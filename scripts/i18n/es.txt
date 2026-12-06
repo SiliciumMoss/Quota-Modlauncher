@@ -738,7 +738,7 @@
 736	No está en Thunderstore
 737	{0} cambio seleccionado
 738	{0} cambios seleccionados
-739	Las bibliotecas solo se quitan si las marcas.
+739	Las bibliotecas que otro mod aún necesita quedan sin marcar.
 740	Desmarcar todo
 741	Marcar todo
 742	Copiar diferencias
@@ -988,3 +988,8 @@
 986	Compañía
 987	Tenue
 988	Menta
+989	Instalar ambos
+990	Reemplazar
+991	Ya tienes {s}
+992	Conservar {s}
+993	Al reemplazar, el antiguo se desactiva. Puedes volver a activarlo en Instalados.

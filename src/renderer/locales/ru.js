@@ -739,7 +739,7 @@ export default {
  "Not on Thunderstore": "Нет на Thunderstore",
  "{0} change selected": "Выбрано: {0} изменение",
  "{0} changes selected": "Выбрано изменений: {0}",
- "Libraries are only removed if you tick them.": "Библиотеки удаляются, только если их отметить.",
+ "Libraries that another mod still needs are left unticked.": "Библиотеки, которые ещё нужны другому моду, остаются без отметки.",
  "Untick all": "Снять все",
  "Tick all": "Отметить все",
  "Copy differences": "Скопировать различия",
@@ -988,5 +988,10 @@ export default {
  "installed from a file": "установлен из файла",
  "Company": "Компания",
  "Dim": "Приглушённая",
- "Mint": "Мята"
+ "Mint": "Мята",
+ "Install both": "Установить оба",
+ "Replace it": "Заменить",
+ "You already have {s}": "У тебя уже есть {s}",
+ "Keep {s}": "Оставить {s}",
+ "Replacing turns the old one off. You can switch it back on under Installed.": "При замене старый отключается. Его можно снова включить в «Установленных»."
 };

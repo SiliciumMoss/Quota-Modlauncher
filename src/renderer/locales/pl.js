@@ -739,7 +739,7 @@ export default {
  "Not on Thunderstore": "Nie ma na Thunderstore",
  "{0} change selected": "Zaznaczono {0} zmianę",
  "{0} changes selected": "Zaznaczone zmiany: {0}",
- "Libraries are only removed if you tick them.": "Biblioteki są usuwane tylko wtedy, gdy je zaznaczysz.",
+ "Libraries that another mod still needs are left unticked.": "Biblioteki, których inny mod nadal potrzebuje, zostają niezaznaczone.",
  "Untick all": "Odznacz wszystko",
  "Tick all": "Zaznacz wszystko",
  "Copy differences": "Kopiuj różnice",
@@ -988,5 +988,10 @@ export default {
  "installed from a file": "zainstalowany z pliku",
  "Company": "Firma",
  "Dim": "Przygaszony",
- "Mint": "Mięta"
+ "Mint": "Mięta",
+ "Install both": "Zainstaluj oba",
+ "Replace it": "Zastąp",
+ "You already have {s}": "Masz już {s}",
+ "Keep {s}": "Zostaw {s}",
+ "Replacing turns the old one off. You can switch it back on under Installed.": "Zastąpienie wyłącza stary. Możesz go znowu włączyć w Zainstalowanych."
 };

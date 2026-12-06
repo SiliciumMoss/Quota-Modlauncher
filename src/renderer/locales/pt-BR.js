@@ -739,7 +739,7 @@ export default {
  "Not on Thunderstore": "Não está no Thunderstore",
  "{0} change selected": "{0} mudança selecionada",
  "{0} changes selected": "{0} mudanças selecionadas",
- "Libraries are only removed if you tick them.": "As bibliotecas só são removidas se você marcar.",
+ "Libraries that another mod still needs are left unticked.": "Bibliotecas que outro mod ainda precisa ficam desmarcadas.",
  "Untick all": "Desmarcar tudo",
  "Tick all": "Marcar tudo",
  "Copy differences": "Copiar diferenças",
@@ -988,5 +988,10 @@ export default {
  "installed from a file": "instalado de um arquivo",
  "Company": "Companhia",
  "Dim": "Suave",
- "Mint": "Menta"
+ "Mint": "Menta",
+ "Install both": "Instalar os dois",
+ "Replace it": "Substituir",
+ "You already have {s}": "Você já tem {s}",
+ "Keep {s}": "Manter {s}",
+ "Replacing turns the old one off. You can switch it back on under Installed.": "Substituir desativa o antigo. Você pode ativá-lo de novo em Instalados."
 };

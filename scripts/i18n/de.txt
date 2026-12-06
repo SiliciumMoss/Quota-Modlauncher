@@ -738,7 +738,7 @@
 736	Nicht auf Thunderstore
 737	{0} Änderung ausgewählt
 738	{0} Änderungen ausgewählt
-739	Bibliotheken werden nur entfernt, wenn du sie anhakst.
+739	Bibliotheken, die ein anderer Mod noch braucht, bleiben nicht angehakt.
 740	Alle abwählen
 741	Alle auswählen
 742	Unterschiede kopieren
@@ -988,3 +988,8 @@
 986	Company
 987	Gedämpft
 988	Minze
+989	Beide installieren
+990	Ersetzen
+991	Du hast schon {s}
+992	{s} behalten
+993	Beim Ersetzen wird der alte ausgeschaltet. Unter Installiert kannst du ihn wieder einschalten.

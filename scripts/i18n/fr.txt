@@ -738,7 +738,7 @@
 736	Absent de Thunderstore
 737	{0} changement sélectionné
 738	{0} changements sélectionnés
-739	Les bibliothèques ne sont retirées que si tu les coches.
+739	Les bibliothèques encore utilisées par un autre mod restent décochées.
 740	Tout décocher
 741	Tout cocher
 742	Copier les différences
@@ -988,3 +988,8 @@
 986	Compagnie
 987	Tamisé
 988	Menthe
+989	Installer les deux
+990	Remplacer
+991	Tu as déjà {s}
+992	Garder {s}
+993	Remplacer désactive l’ancien. Tu peux le réactiver dans Installés.

@@ -745,7 +745,7 @@ Different build
 Not on Thunderstore
 {0} change selected
 {0} changes selected
-Libraries are only removed if you tick them.
+Libraries that another mod still needs are left unticked.
 Untick all
 Tick all
 Copy differences
@@ -1004,3 +1004,8 @@ installed from a file
 Company
 Dim
 Mint
+Install both
+Replace it
+You already have {s}
+Keep {s}
+Replacing turns the old one off. You can switch it back on under Installed.

@@ -138,6 +138,29 @@ app.on('browser-window-created', (_e, win) => {
       await js(`location.reload()`);
       if (ONLY === 'new') { await newShots(); return app.exit(0); }
       if (ONLY === 'de') { await germanShots(); return app.exit(0); }
+      if (ONLY === 'dup') {
+        await wait(2500); await js(`document.querySelectorAll('.modal-bg,#setup').forEach(m => m.remove())`);
+        const out = await js(`const q = window.quota;
+          const plan = await q.call('mods:plan', [{ full_name: 'Dustbowl-TerminalPlus' }]);
+          await q.call('mods:install', [{ full_name: 'Dustbowl-TerminalPlus' }]);
+          const r = await q.call('compat:check');
+          return { look: plan.lookalikes, dup: r.issues.filter(i => i.kind === 'duplicate') };`);
+        console.log('DUP', JSON.stringify(out, null, 1));
+        await js(`window.__quota.go ? window.__quota.go('compat') : document.querySelector('[data-view=compat]').click()`); await wait(2500);
+        await shot('dup-health'); return app.exit(0);
+      }
+      if (ONLY === 'cmp') {
+        await wait(2500); await js(`document.querySelectorAll('.modal-bg,#setup').forEach(m => m.remove())`);
+        const out = await js(`const q = window.quota;
+          const before = (await q.call('profiles:active')).mods.map(m => m.full_name);
+          const ref = await q.call('modlist:fromProfile', 'v50 Speedrun');
+          const d = await q.call('modlist:diff', ref);
+          const rem = d.changes.filter(c => c.kind === 'remove');
+          const r = await q.call('modlist:apply', d.changes);
+          const after = (await q.call('profiles:active')).mods.map(m => m.full_name);
+          return { ref: ref.mods.map(m => m.id), removeAsked: rem.map(c => c.id + (c.library ? ' (lib)' : '')), stillThere: rem.filter(c => after.includes(c.id)).map(c => c.id), r, after };`);
+        console.log('CMP', JSON.stringify(out, null, 1)); return app.exit(0);
+      }
       if (ONLY === 'themes') {
         await wait(2500); await js(`document.querySelectorAll('.modal-bg,#setup').forEach(m => m.remove())`);
         for (const t of ['company', 'dim', 'mint']) { await js(`await window.__quota.setSetting({theme:'${t}'}); window.__quota.go('installed')`); await wait(900); await shot('93-theme-' + t); }

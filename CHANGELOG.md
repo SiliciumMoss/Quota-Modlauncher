@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.3
+
+### Compare
+- **"Make it match" now really removes mods.** Mods installed from a Thunderstore modpack are stored as part of that pack, so Compare treated nearly all of them as libraries and left them unticked. Now a removal is only left unticked if a mod you're keeping still needs it.
+
+### Game version
+- **Quota knows about v81 (The Blooming Update).** Your game was shown as v73 because Quota's list of game versions stopped there.
+- The list now updates itself from the Quota repo, so a new game update no longer needs a new Quota release.
+- Modpacks that targeted the newest version move up to v81 automatically, so a version lock never limits them to mods from before the update.
+
+### Duplicate mods
+- **Health check spots the same mod installed twice**, such as an unofficial v81 rebuild next to the original, or two packages shipping the same plugin. It says which one to keep and why, and one click turns the other off.
+- **Installing a look-alike asks first.** If you install a mod that looks like one you already have, Quota offers to replace the old one, install both, or cancel.
+
 ## 1.3.2
 
 ### Content tab

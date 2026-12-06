@@ -738,7 +738,7 @@
 736	Nie ma na Thunderstore
 737	Zaznaczono {0} zmianę
 738	Zaznaczone zmiany: {0}
-739	Biblioteki są usuwane tylko wtedy, gdy je zaznaczysz.
+739	Biblioteki, których inny mod nadal potrzebuje, zostają niezaznaczone.
 740	Odznacz wszystko
 741	Zaznacz wszystko
 742	Kopiuj różnice
@@ -988,3 +988,8 @@
 986	Firma
 987	Przygaszony
 988	Mięta
+989	Zainstaluj oba
+990	Zastąp
+991	Masz już {s}
+992	Zostaw {s}
+993	Zastąpienie wyłącza stary. Możesz go znowu włączyć w Zainstalowanych.

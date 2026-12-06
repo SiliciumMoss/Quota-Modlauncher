@@ -38,6 +38,9 @@ const log = { info() {}, warn() {}, error() {}, debug() {} };
   await t('guesses version from timestamp', () => {
     assert.strictEqual(gv.guessFromTimestamp(gv.DEFAULT_VERSIONS, Date.parse('2024-05-01') / 1000).id, 'v50');
     assert.strictEqual(gv.guessFromTimestamp(gv.DEFAULT_VERSIONS, Date.parse('2026-01-01') / 1000).id, 'v73');
+    assert.strictEqual(gv.guessFromTimestamp(gv.DEFAULT_VERSIONS, Date.parse('2026-04-17') / 1000).id, 'v81');
+    const m = gv.merge(gv.DEFAULT_VERSIONS, [{ id: 'v85', name: 'Next', date: '2026-11-01' }, { bad: 1 }], [{ id: 'v81', name: 'Mine', date: '2026-04-05' }]);
+    assert.strictEqual(gv.latest(m).id, 'v85'); assert.strictEqual(m.find(v => v.id === 'v81').name, 'Mine');
   });
   await t('version window', () => {
     const w = gv.versionWindow(gv.DEFAULT_VERSIONS, 'v50');
@@ -587,6 +590,24 @@ const log = { info() {}, warn() {}, error() {}, debug() {} };
     assert.strictEqual(i18n.tr('Export as .r2z (r2modman)'), 'Als .r2z exportieren (r2modman)');
     assert.strictEqual(i18n.tr('OldRadio needs AudioCore to run.'), 'OldRadio braucht AudioCore.');
     assert.strictEqual(i18n.tr('Something unknown'), null);
+  });
+
+  console.log('Duplicates');
+  await t('forks next to the original are found, addons are not', () => {
+    const dupes = require('../src/main/dupes');
+    assert.strictEqual(dupes.baseKey('MonkeySolutions-LC_Office_v81_Unofficial_Compatibility_Fix'), dupes.baseKey('Piggy-LC_Office'));
+    const cat = { get: n => ({ 'A-Lights': { versions: [{ date: '2025-01-01' }] }, 'B-Lights_Fixed': { versions: [{ date: '2026-05-01' }] } })[n] };
+    const g = dupes.find([{ full_name: 'A-Lights' }, { full_name: 'B-Lights_Fixed' }, { full_name: 'C-LightsAddon', deps: ['A-Lights-1.0.0'] }, { full_name: 'D-Other', files: ['BepInEx/plugins/d/0Harmony.dll'] }, { full_name: 'E-More', files: ['BepInEx/plugins/e/0Harmony.dll'] }], cat);
+    assert.strictEqual(g.length, 1);
+    assert.deepStrictEqual([g[0].keep, ...g[0].others].sort(), ['A-Lights', 'B-Lights_Fixed']);
+    assert.deepStrictEqual(dupes.lookalikes(['B-Lights_Fixed'], [{ full_name: 'A-Lights' }])[0].installed, ['A-Lights']);
+  });
+  await t('compare ticks library removals unless something that stays needs them', () => {
+    const cat = { get: n => n === 'X-Keep' ? { versions: [{ v: '1.0.0', deps: ['X-Lib-1.0.0'] }] } : null };
+    const prof = { mods: [{ full_name: 'X-Keep', version: '1.0.0', deps: ['X-Lib-1.0.0'] }, { full_name: 'X-Lib', version: '1.0.0', isDependency: true }, { full_name: 'X-PackMod', version: '1.0.0', isDependency: true }] };
+    const d = modlist.diff(prof, { mods: [{ id: 'X-Keep', version: '1.0.0', enabled: true }] }, cat, null);
+    const rm = Object.fromEntries(d.changes.filter(c => c.kind === 'remove').map(c => [c.id, !!c.stillNeeded]));
+    assert.deepStrictEqual(rm, { 'X-Lib': true, 'X-PackMod': false });
   });
 
   console.log('Config files');

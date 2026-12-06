@@ -739,7 +739,7 @@ export default {
  "Not on Thunderstore": "Absent de Thunderstore",
  "{0} change selected": "{0} changement sélectionné",
  "{0} changes selected": "{0} changements sélectionnés",
- "Libraries are only removed if you tick them.": "Les bibliothèques ne sont retirées que si tu les coches.",
+ "Libraries that another mod still needs are left unticked.": "Les bibliothèques encore utilisées par un autre mod restent décochées.",
  "Untick all": "Tout décocher",
  "Tick all": "Tout cocher",
  "Copy differences": "Copier les différences",
@@ -988,5 +988,10 @@ export default {
  "installed from a file": "installé depuis un fichier",
  "Company": "Compagnie",
  "Dim": "Tamisé",
- "Mint": "Menthe"
+ "Mint": "Menthe",
+ "Install both": "Installer les deux",
+ "Replace it": "Remplacer",
+ "You already have {s}": "Tu as déjà {s}",
+ "Keep {s}": "Garder {s}",
+ "Replacing turns the old one off. You can switch it back on under Installed.": "Remplacer désactive l’ancien. Tu peux le réactiver dans Installés."
 };
